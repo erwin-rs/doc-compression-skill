@@ -13,7 +13,7 @@ REPO = "https://github.com/erwin-rs/doc-compression-skill"
 RELEASE = REPO + "/releases/latest/download/"
 ZIP = RELEASE + "DocPress-Windows-x64.zip"
 ASSETS = BASE + "assets/"
-DATE_MODIFIED = "2026-12-22"
+DATE_MODIFIED = "2026-12-23"
 GSC_META_TOKEN = "FZ6enzT8oNGCCgymcxSn_qCk7VdGEpz_7Z4Rwbl0lz4"
 COMMANDS = json.loads((ROOT / "core-rs/docpress.json").read_text())["commands"]
 for directory in ["assets", "example"]:
@@ -86,28 +86,28 @@ def sample():
 
 def home_steps():
     return [
-        (t("Read the source","Leé el original"), t("DocPress extracts each passage. Your agent checks the text against the page.", "DocPress extrae los pasajes. Tu agente compara el texto con la página.")),
-        (t("Choose the cuts","Elegí los recortes"), t("Your agent marks exact phrases to remove and records why each one can go.", "Tu agente marca frases exactas y explica por qué puede quitarlas.")),
-        (t("Check the result","Revisá el resultado"), t("Compare both versions and export a new file with a record of the edits.", "Compará ambas versiones y exportá un archivo nuevo con el registro de cambios."))
+        (t("Read the source","Leé el original"), t("DocPress pulls out each passage so your agent can check the text directly against the page.", "DocPress extrae cada pasaje para que tu agente compare el texto directo contra la página.")),
+        (t("Choose the cuts","Elegí los recortes"), t("Your agent selects exact phrases to drop and logs why each cut is safe.", "Tu agente elige las frases exactas a borrar y anota por qué cada recorte es seguro.")),
+        (t("Check the result","Revisá el resultado"), t("Compare both versions side by side, then export a new file with the full audit log.", "Compará ambas versiones lado a lado y exportá un archivo nuevo con el registro de auditoría."))
     ]
 
 
 def home_faq():
     return [
         (t("Does DocPress shrink the file size?", "¿DocPress reduce el peso del archivo?"),
-         t("It reduces the word count. A shorter PDF can take up more disk space if its fonts or images change.", "Reduce la cantidad de palabras. Un PDF más corto puede pesar más si cambian las fuentes o las imágenes.")),
+         t("It cuts word count, not necessarily megabytes. A shorter PDF can still weigh more on disk if fonts or images get re-encoded.", "Reduce la cantidad de palabras, pero no siempre el peso en disco. Un PDF más corto puede ocupar más si cambian sus fuentes o imágenes.")),
         (t("Which documents can I use?", "¿Qué documentos puedo usar?"),
-         t("Open PDF, DOCX, EPUB, HTML, Markdown or plain text. Export PDF, DOCX, HTML or Markdown. Check page breaks, tables and figures after export.", "Podés leer PDF, DOCX, EPUB, HTML, Markdown o texto plano. Exportá a PDF, DOCX, HTML o Markdown y revisá los saltos de página, las tablas y las figuras.")),
+         t("Read PDF, DOCX, EPUB, HTML, Markdown, or plain text, and export to PDF, DOCX, HTML, or Markdown. Always check page breaks, tables, and figures after exporting.", "Leé PDF, DOCX, EPUB, HTML, Markdown o texto plano y exportá a PDF, DOCX, HTML o Markdown. Después revisá saltos de página, tablas y figuras.")),
         (t("Who decides what to remove?", "¿Quién decide qué sacar?"),
-         t("You and your agent do. DocPress checks the exact edits, protected spans and review evidence. Read the comparison to catch missing context or changes in meaning.", "Vos y tu agente. DocPress comprueba los cambios exactos, los fragmentos protegidos y la evidencia de revisión. Leé la comparación para detectar pérdidas de contexto o cambios de sentido.")),
+         t("You and your agent make the calls. DocPress checks exact deletions, protected spans, and review hashes, so read the diff yourself to catch lost context or shifted meaning.", "Deciden vos y tu agente. DocPress valida borrados exactos, fragmentos protegidos y hashes de revisión, así que leé la comparación para detectar pérdidas de contexto o cambios de sentido.")),
         (t("Where does my text go?", "¿Dónde queda mi texto?"),
-         t("DocPress works locally without an API key. An agent connected to a cloud model may send passages to its provider. Check its settings before sharing private documents.", "DocPress trabaja en tu equipo sin clave de API. Un agente conectado a un modelo en la nube puede enviar fragmentos a su proveedor. Revisá la configuración antes de compartir material privado.")),
+         t("DocPress runs locally with no API key. If your agent uses a cloud model, it will still send passages to that model provider, so check its privacy settings before opening private files.", "DocPress corre en tu equipo sin clave de API. Si tu agente usa un modelo en la nube, igual va a enviar fragmentos a ese proveedor, así que revisá su configuración antes de abrir material privado.")),
         (t("What is extractive document compression in DocPress?", "¿Qué es la compresión extractiva en DocPress?"),
-         t("DocPress shortens a document by deleting exact phrases from the original wording instead of paraphrasing or summarizing in new words. Quotes, citations, numbers, equations, code, headings, tables and references stay protected, and every edit is logged with SHA-256 hashes in a JSON audit file.",
-           "DocPress acorta un documento eliminando frases exactas del texto original en lugar de parafrasearlo o resumirlo con otras palabras. Las citas, referencias, números, ecuaciones, código, encabezados y tablas quedan protegidos, y cada recorte se registra con hashes SHA-256 en un archivo JSON de auditoría.")),
+         t("DocPress shortens documents by deleting exact phrases from the source wording rather than paraphrasing them. Quotes, citations, numbers, equations, code, headings, tables, and references stay locked, and every edit is logged with SHA-256 hashes in a JSON audit file.",
+           "DocPress acorta documentos borrando frases exactas del texto original en lugar de parafrasearlos. Las citas, referencias, números, ecuaciones, código, encabezados y tablas quedan protegidos, y cada recorte queda registrado con hashes SHA-256 en un archivo JSON de auditoría.")),
         (t("How do I install DocPress on Windows, Linux or WSL?", "¿Cómo instalo DocPress en Windows, Linux o WSL?"),
-         t("On Windows x64, download the portable ZIP from the v6.2.0 release, extract it and run Start DocPress.cmd; it bundles DocPress, Poppler, Pandoc and Tesseract with no Python, Rust or Word required. On Linux and WSL, build the standalone Rust executable with cargo install --locked --path core-rs --bin docpress and link skills/docpress/SKILL.md.",
-           "En Windows x64, descargá el ZIP portátil de la versión v6.2.0, extraelo y abrí Start DocPress.cmd; incluye DocPress, Poppler, Pandoc y Tesseract sin instalar Python, Rust ni Word. En Linux y WSL, compilá el ejecutable nativo en Rust con cargo install --locked --path core-rs --bin docpress y vinculá skills/docpress/SKILL.md."))
+         t("On Windows x64, download the portable ZIP from the v6.2.0 release, extract it, and run Start DocPress.cmd; it bundles DocPress, Poppler, Pandoc, and Tesseract with no Python, Rust, or Word needed. On Linux and WSL, build the Rust binary with cargo install --locked --path core-rs --bin docpress and link skills/docpress/SKILL.md.",
+           "En Windows x64, descargá el ZIP portátil de v6.2.0, extraelo y abrí Start DocPress.cmd; trae DocPress, Poppler, Pandoc y Tesseract sin instalar Python, Rust ni Word. En Linux y WSL, compilá el binario en Rust con cargo install --locked --path core-rs --bin docpress y vinculá skills/docpress/SKILL.md."))
     ]
 
 
@@ -170,19 +170,19 @@ def example_steps():
 def example():
     files = "".join(f'<a download href="{BASE}example/{f}">{f}</a>' for f in ["chapter.md","plan.json","review.json"])
     return f"""<section class="intro"><div><p class="eyebrow">{t("Worked example","Ejemplo paso a paso")}</p>
-<h1>{t("What changed in the catalog?","¿Qué cambió en el catálogo?")}</h1><p class="lede">{t("An editor wants a shorter sentence. A reader still needs to know which collection it describes, how many maps it contains and their date.", "Se busca una frase más corta. El lector necesita saber de qué colección se habla, cuántos mapas contiene y de qué época son.")}</p></div>{image("review","",eager=True)}</section>
+<h1>{t("What changed in the catalog?","¿Qué cambió en el catálogo?")}</h1><p class="lede">{t("Here we tighten one sentence without dropping which collection it describes, how many maps it holds, or when they were made.", "Acá acortamos una oración sin perder de qué colección habla, cuántos mapas tiene ni de qué siglo son.")}</p></div>{image("review","",eager=True)}</section>
 {sample()}
 <section class="manual" id="files"><h2>{t("Reproduce the edit","Reproducí la edición")}</h2>
-<p>{t("After setup, save these three files in a new folder. Keep the original line endings. Open a terminal in that folder with DocPress on PATH.", "Tras la instalación, guardá los tres archivos en una carpeta nueva. Conservá los saltos de línea. Abrí una terminal ahí con DocPress en el PATH.")}</p>
+<p>{t("After setup, save these three files in a fresh folder with their original line endings, then open a terminal there with DocPress on PATH.", "Tras instalar DocPress, guardá estos tres archivos en una carpeta nueva sin alterar los saltos de línea y abrí ahí una terminal con DocPress en el PATH.")}</p>
 <div class="files">{files}</div>
 <pre>docpress init --source chapter.md
 docpress apply --plan plan.json
 docpress diff</pre>
 <h3>{t("Check the reader’s answer","Comprobá la respuesta del lector")}</h3>
-<p>{t("Ask how many maps the catalog contains and when they’re from. Both versions say “42 maps from the nineteenth century”. The review records this evidence. It applies only to these exact files.", "Preguntá cuántos mapas contiene el catálogo y de qué época son. Ambas versiones dicen “42 maps from the nineteenth century”. La revisión registra esa evidencia y solo sirve para estos archivos exactos.")}</p>
+<p>{t("Ask how many maps the catalog holds and when they’re from. Both versions answer “42 maps from the nineteenth century”, and the review file logs that check for these exact hashes.", "Preguntá cuántos mapas contiene el catálogo y de qué época son. Ambas versiones responden “42 maps from the nineteenth century”, y la revisión deja asentada esa comprobación para estos archivos exactos.")}</p>
 <pre>docpress review-submit --review review.json
 docpress export-md --output short.md</pre>
-<p>{t("Read short.md and short.md.audit.json. The result is specific to one sentence. Dense material may need every word. For another document, inspect the diff and fill out a fresh review template.", "Abrí short.md y short.md.audit.json. El resultado corresponde a una sola oración. Un texto denso podría necesitar cada palabra. Para otro documento, compará las versiones y completá una revisión nueva.")}</p>
+<p>{t("Open short.md and short.md.audit.json to verify the output. This demo only covers one sentence; denser chapters often need every word, so always inspect the diff and fill out a new review template for each document.", "Abrí short.md y short.md.audit.json para verificar el resultado. Esta demo cubre una sola oración; en textos densos puede hacer falta cada palabra, así que siempre revisá el diff y completá una revisión nueva por documento.")}</p>
 <a href="{prefix}commands/#review-template">{t("Review commands","Comandos de revisión")} →</a></section>"""
 
 
@@ -263,8 +263,8 @@ def page(path, name, title, desc, body):
     nav = "".join(f'<a href="{prefix}{p}" {current if p == path else ""}>{label}</a>' for p,label in zip(PAGES[1:],names[1:]))
     links = "".join(f'<a lang="{l}" href="{BASE}{sub}{path}" {current if lang==l else ""}>{l.upper()}</a>' for l,sub in [('en',''),('es','es/')])
     og_image = f"{URL}assets/share-{lang}.jpg"
-    og_alt = t("DocPress 6.2 — Extractive document compression CLI and agent skill",
-               "DocPress 6.2 — CLI y skill de compresión extractiva de documentos")
+    og_alt = t("DocPress 6.2: extractive document compression CLI and agent skill",
+               "DocPress 6.2: CLI y skill de compresión extractiva de documentos")
     graph = [
         {"@type": "TechArticle" if path else "WebPage",
          "@id": url + "#webpage",
@@ -384,8 +384,26 @@ def page(path, name, title, desc, body):
 <meta name="twitter:image:alt" content="{escape(og_alt)}">
 <link rel="preload" href="{ASSETS}fraunces.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{ASSETS}source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="icon" type="image/svg+xml" href="{ASSETS}favicon.svg"><link rel="stylesheet" href="{ASSETS}style.css">
-<script type="application/ld+json">{json.dumps(schema,ensure_ascii=False)}</script><script defer src="{ASSETS}site.js"></script></head>
+<link rel="icon" type="image/svg+xml" href="{ASSETS}favicon.svg">
+<link rel="stylesheet" href="{ASSETS}vendor/animate.min.css">
+<link rel="stylesheet" href="{ASSETS}vendor/hover-min.css">
+<link rel="stylesheet" href="{ASSETS}vendor/aos.css">
+<link rel="stylesheet" href="{ASSETS}vendor/magic.min.css">
+<link rel="stylesheet" href="{ASSETS}vendor/csshake.min.css">
+<link rel="stylesheet" href="{ASSETS}vendor/loading.min.css">
+<link rel="stylesheet" href="{ASSETS}vendor/transition.min.css">
+<link rel="stylesheet" href="{ASSETS}vendor/splitting.css">
+<link rel="stylesheet" href="{ASSETS}style.css">
+<link rel="stylesheet" href="{ASSETS}vendor/hyper-motion.css">
+<script type="application/ld+json">{json.dumps(schema,ensure_ascii=False)}</script>
+<script defer src="{ASSETS}vendor/aos.js"></script>
+<script defer src="{ASSETS}vendor/splitting.min.js"></script>
+<script defer src="{ASSETS}vendor/vanilla-tilt.min.js"></script>
+<script defer src="{ASSETS}vendor/confetti.browser.js"></script>
+<script defer src="{ASSETS}vendor/particles.js"></script>
+<script defer src="{ASSETS}vendor/rough-notation.iife.js"></script>
+<script defer src="{ASSETS}site.js"></script>
+<script defer src="{ASSETS}vendor/hyper-motion.js" data-theme="docpress"></script></head>
 <body><div class="wrap"><header>{brand_header}<div class="nav"><nav>{nav}</nav><div class="langs">{links}</div>
 <a class="github" aria-label="GitHub" href="{REPO}"><span>GitHub</span>{GITHUB}</a></div></header>
 <main>{body}</main><footer>{brand_footer}<a href="{REPO}">GitHub</a><a href="{REPO}/releases/latest">v6.2.0</a>
