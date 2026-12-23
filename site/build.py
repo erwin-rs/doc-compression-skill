@@ -13,7 +13,7 @@ REPO = "https://github.com/erwin-rs/doc-compression-skill"
 RELEASE = REPO + "/releases/latest/download/"
 ZIP = RELEASE + "DocPress-Windows-x64.zip"
 ASSETS = BASE + "assets/"
-DATE_MODIFIED = "2026-12-16"
+DATE_MODIFIED = "2026-12-22"
 GSC_META_TOKEN = "FZ6enzT8oNGCCgymcxSn_qCk7VdGEpz_7Z4Rwbl0lz4"
 COMMANDS = json.loads((ROOT / "core-rs/docpress.json").read_text())["commands"]
 for directory in ["assets", "example"]:
@@ -106,8 +106,8 @@ def home_faq():
          t("DocPress shortens a document by deleting exact phrases from the original wording instead of paraphrasing or summarizing in new words. Quotes, citations, numbers, equations, code, headings, tables and references stay protected, and every edit is logged with SHA-256 hashes in a JSON audit file.",
            "DocPress acorta un documento eliminando frases exactas del texto original en lugar de parafrasearlo o resumirlo con otras palabras. Las citas, referencias, números, ecuaciones, código, encabezados y tablas quedan protegidos, y cada recorte se registra con hashes SHA-256 en un archivo JSON de auditoría.")),
         (t("How do I install DocPress on Windows, Linux or WSL?", "¿Cómo instalo DocPress en Windows, Linux o WSL?"),
-         t("On Windows x64, download the portable ZIP from the v6.1.0 release, extract it and run Start DocPress.cmd; it bundles DocPress, Poppler, Pandoc and Tesseract with no Python, Rust or Word required. On Linux and WSL, build the standalone Rust executable with cargo install --locked --path core-rs --bin docpress and link skills/docpress/SKILL.md.",
-           "En Windows x64, descargá el ZIP portátil de la versión v6.1.0, extraelo y abrí Start DocPress.cmd; incluye DocPress, Poppler, Pandoc y Tesseract sin instalar Python, Rust ni Word. En Linux y WSL, compilá el ejecutable nativo en Rust con cargo install --locked --path core-rs --bin docpress y vinculá skills/docpress/SKILL.md."))
+         t("On Windows x64, download the portable ZIP from the v6.2.0 release, extract it and run Start DocPress.cmd; it bundles DocPress, Poppler, Pandoc and Tesseract with no Python, Rust or Word required. On Linux and WSL, build the standalone Rust executable with cargo install --locked --path core-rs --bin docpress and link skills/docpress/SKILL.md.",
+           "En Windows x64, descargá el ZIP portátil de la versión v6.2.0, extraelo y abrí Start DocPress.cmd; incluye DocPress, Poppler, Pandoc y Tesseract sin instalar Python, Rust ni Word. En Linux y WSL, compilá el ejecutable nativo en Rust con cargo install --locked --path core-rs --bin docpress y vinculá skills/docpress/SKILL.md."))
     ]
 
 
@@ -152,7 +152,7 @@ def install():
 <h2>{t("Ask for a shorter copy","Pedí una copia más corta")}</h2><p>{t("Put a copy of your document in a new folder your agent can access. Try this request.", "Guardá una copia del documento en una carpeta nueva a la que pueda acceder tu agente. Probá con este pedido.")}</p>
 <pre>{t("Use DocPress on chapter.pdf. Cut repetition, keep every definition and citation, and show me the changes before you export a new PDF.", "Usá DocPress con capitulo.pdf. Sacá las repeticiones, conservá las definiciones y citas, y mostrame los cambios antes de exportar un PDF nuevo.")}</pre>
 <h2>Linux / WSL</h2>
-<p>{t("DocPress 6.1 includes all 28 commands in one executable. If you used DocPress 6.0, update the skill and keep your projects. The guide lists the optional tools for PDF and OCR.", "DocPress 6.1 incluye los 28 comandos en un solo ejecutable. Si usabas DocPress 6.0, actualizá la skill y conservá tus proyectos. La guía detalla los programas opcionales para PDF y OCR.")}</p>
+<p>{t("DocPress 6.2 includes all 28 commands in one executable with the Cli-craft 0.4 agent contract. If you used DocPress 6.0 or 6.1, update the executable and skill and keep your projects. The guide lists the optional tools for PDF and OCR.", "DocPress 6.2 incluye los 28 comandos en un solo ejecutable con el contrato Cli-craft 0.4 para agentes. Si usabas DocPress 6.0 o 6.1, actualizá el ejecutable y la skill y conservá tus proyectos. La guía detalla los programas opcionales para PDF y OCR.")}</p>
 <a href="{BASE}{t('get-started.md','get-started.es.md')}">{t("Read the full installation guide","Leer la guía completa")} →</a></section>"""
 
 
@@ -198,13 +198,14 @@ def commands():
             params.append(f'<code>--{flag}{"*" if param.get("required") else ""} ({value})</code>')
         rows.append(f"""<article id="{name}" class="command"><h2><a href="#{name}">{name}</a></h2>
 <div><p>{t(spec["summary"],ES[name])}</p>{" · ".join(params)}</div></article>""")
-    return f"""<section class="reference"><p class="eyebrow">DocPress 6.1</p>
+    return f"""<section class="reference"><p class="eyebrow">DocPress 6.2 · Cli-craft 0.4</p>
 <h1>{t("Command reference","Referencia de comandos")}</h1>
 <p class="lede">{t("Run the same commands on Windows, Linux and WSL. An asterisk marks required inputs.", "Usá los mismos comandos en Windows, Linux y WSL. El asterisco indica parámetros obligatorios.")}</p>
-<pre>docpress schema init
+<pre>docpress schema --fields command --limit 20 --max-bytes 2048
+docpress schema init
 docpress capabilities
 docpress init --source chapter.md --dry-run</pre>
-<p>{t("Pass JSON with --stdin or --params. On Windows use the commands in the portable ZIP guide.", "Pasá JSON con --stdin o --params. En Windows usá los comandos de la guía del ZIP portátil.")} <a href="{prefix}install/">{t("Installation","Instalación")}</a></p>
+<p>{t("Pass JSON with --stdin or --params, bound output with --format json|ndjson, --fields, --items-path, --result-file and strict --max-bytes. On Windows use the commands in the portable ZIP guide.", "Pasá JSON con --stdin o --params, y acotá la salida con --format json|ndjson, --fields, --items-path, --result-file y --max-bytes estricto. En Windows usá los comandos de la guía del ZIP portátil.")} <a href="{prefix}install/">{t("Installation","Instalación")}</a></p>
 <div class="files"><a href="{BASE}docpress.json">docpress.json</a><a href="{BASE}SKILL.md">SKILL.md</a></div><br>
 <label hidden>{t("Filter commands","Filtrar comandos")}<input type="search" id="filter" placeholder="export-pdf"></label>
 <p hidden id="empty" role="status">{t("No matches. Try another command or parameter.","Sin resultados. Probá con otro comando o parámetro.")}</p>
@@ -220,6 +221,7 @@ def feature_list():
         "Protected spans and caution-span checks for quotes, citations, numbers, code and tables",
         "Optional Tesseract OCR for scanned PDFs (English and Spanish bundled on Windows x64)",
         "Portable Windows x64 ZIP with DocPress, Poppler, Pandoc and Tesseract",
+        "Cli-craft 0.4 agent contract: RFC 9457 JSON errors with semantic exit codes (0-6), NDJSON, --items-path, --result-file and strict --max-bytes budgets",
         "Runs locally with no API key required"
     ], [
         "Compresión extractiva de documentos sin parafrasear ni reescribir",
@@ -229,6 +231,7 @@ def feature_list():
         "Protección de fragmentos y verificación de citas, definiciones, números, código y tablas",
         "OCR opcional con Tesseract para PDF escaneados (español e inglés incluidos en Windows x64)",
         "ZIP portátil para Windows x64 con DocPress, Poppler, Pandoc y Tesseract",
+        "Contrato Cli-craft 0.4 para agentes: errores RFC 9457 JSON con códigos semánticos (0-6), NDJSON, --items-path, --result-file y presupuesto estricto --max-bytes",
         "Ejecución local sin clave de API"
     ])
 
@@ -260,8 +263,8 @@ def page(path, name, title, desc, body):
     nav = "".join(f'<a href="{prefix}{p}" {current if p == path else ""}>{label}</a>' for p,label in zip(PAGES[1:],names[1:]))
     links = "".join(f'<a lang="{l}" href="{BASE}{sub}{path}" {current if lang==l else ""}>{l.upper()}</a>' for l,sub in [('en',''),('es','es/')])
     og_image = f"{URL}assets/share-{lang}.jpg"
-    og_alt = t("DocPress 6.1 — Extractive document compression CLI and agent skill",
-               "DocPress 6.1 — CLI y skill de compresión extractiva de documentos")
+    og_alt = t("DocPress 6.2 — Extractive document compression CLI and agent skill",
+               "DocPress 6.2 — CLI y skill de compresión extractiva de documentos")
     graph = [
         {"@type": "TechArticle" if path else "WebPage",
          "@id": url + "#webpage",
@@ -294,7 +297,7 @@ def page(path, name, title, desc, body):
          "@id": URL + "#app",
          "name": "DocPress",
          "alternateName": "docpress",
-         "softwareVersion": "6.1.0",
+         "softwareVersion": "6.2.0",
          "applicationCategory": "UtilitiesApplication",
          "operatingSystem": ["Windows x64", "Linux", "WSL"],
          "url": URL,
@@ -309,7 +312,7 @@ def page(path, name, title, desc, body):
          "name": "DocPress",
          "codeRepository": REPO,
          "programmingLanguage": "Rust",
-         "version": "6.1.0",
+         "version": "6.2.0",
          "license": REPO + "/blob/master/LICENSE",
          "author": {"@id": URL + "#author"},
          "targetProduct": {"@id": URL + "#app"}}
@@ -385,7 +388,7 @@ def page(path, name, title, desc, body):
 <script type="application/ld+json">{json.dumps(schema,ensure_ascii=False)}</script><script defer src="{ASSETS}site.js"></script></head>
 <body><div class="wrap"><header>{brand_header}<div class="nav"><nav>{nav}</nav><div class="langs">{links}</div>
 <a class="github" aria-label="GitHub" href="{REPO}"><span>GitHub</span>{GITHUB}</a></div></header>
-<main>{body}</main><footer>{brand_footer}<a href="{REPO}">GitHub</a><a href="{REPO}/releases/latest">v6.1.0</a>
+<main>{body}</main><footer>{brand_footer}<a href="{REPO}">GitHub</a><a href="{REPO}/releases/latest">v6.2.0</a>
 <a href="{BASE}SKILL.md">SKILL.md</a><a href="{BASE}llms.txt">llms.txt</a><a href="{REPO}/blob/master/LICENSE">MIT</a></footer></div></body></html>""",encoding="utf-8")
 
 

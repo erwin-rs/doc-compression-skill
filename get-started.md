@@ -8,13 +8,13 @@ the local steps. A sandbox installation won't install anything on their PC.
 
 Use a regular PowerShell session. If the user extracted the ZIP, set $dir to
 that folder and skip to the second block. Check existing versions and preserve
-local files. For a new installation download the [portable release](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.1.0)
+local files. For a new installation download the [portable release](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.2.0)
 and verify its SHA-256. No Rust, Python or system package installation is needed.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$dir = Join-Path $env:LOCALAPPDATA 'DocPress\6.1.0'
-$base = 'https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.1.0'
+$dir = Join-Path $env:LOCALAPPDATA 'DocPress\6.2.0'
+$base = 'https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.0'
 $zip = Join-Path $env:TEMP ("DocPress-" + [guid]::NewGuid() + ".zip")
 if (Test-Path -LiteralPath $dir) { throw "Check the existing installation first" }
 & { $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest "$base/DocPress-Windows-x64.zip" -UseBasicParsing -OutFile $zip }
@@ -59,7 +59,7 @@ the sample review on other text. Stop here on Windows.
 
 ## Linux and WSL
 
-Check `docpress --version`. For versions before 6.1, notify the user and offer to update the executable and skill. Preserve existing projects and local changes. No generator or separate client is required. From a fresh folder with Git, stable Rust, Cargo and a C compiler, run the following.
+Check `docpress --version`. For versions before 6.2, notify the user and offer to update the executable and skill. Preserve existing projects and local changes. No generator or separate client is required. From a fresh folder with Git, stable Rust, Cargo and a C compiler, run the following.
 
 ```sh
 git clone https://github.com/erwin-rs/doc-compression-skill.git

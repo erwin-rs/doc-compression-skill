@@ -8,13 +8,14 @@ use serde_json::{json, Value};
 use std::path::Path;
 
 const MANIFEST: &str = include_str!("../../../docpress.json");
+pub(crate) const VERSION: &str = "6.2.0";
 
 // Keep the executable's flags and the Cli-craft contract in one place.
 fn command(manifest: &Value) -> Command {
     let mut root = Command::new("docpress")
-        .version("6.1.0")
+        .version(VERSION)
         .about("DocPress · Extractive editing and review")
-        .after_help("Use docpress schema [COMMAND] for typed flags. All 28 operations support --params JSON, --stdin, --dry-run, --fields and --max-bytes.")
+        .after_help("Use docpress schema [COMMAND] for typed flags. All 28 operations support --params JSON, --stdin, --dry-run, --fields, --format json|ndjson, --items-path, --result-file and strict --max-bytes.")
         .arg(
             Arg::new("json")
                 .long("json")
@@ -64,7 +65,7 @@ fn run(name: &str, args: &ArgMatches, manifest: &Value) -> Result<Value, Error> 
             } else {
                 project::save(path, MANIFEST.as_bytes(), false)?;
             }
-            Ok(json!({"manifest":path,"binary":"docpress","version":"6.1.0"}))
+            Ok(json!({"manifest":path,"binary":"docpress","version":VERSION}))
         }
         "capabilities" => Ok(extract::probe_capabilities()),
         _ => project::run(name, args),
@@ -74,14 +75,18 @@ fn run(name: &str, args: &ArgMatches, manifest: &Value) -> Result<Value, Error> 
 fn main() {
     let manifest: Value = serde_json::from_str(MANIFEST).unwrap();
     let args: Vec<_> = std::env::args().skip(1).collect();
+    let has_json = args.iter().any(|arg| arg == "--json");
     let first = args
         .iter()
         .find(|arg| arg.as_str() != "--json")
         .map(String::as_str);
-    if !matches!(
-        first,
-        None | Some("setup" | "manifest" | "help" | "-V" | "--version")
-    ) {
+    let clap_handled = match first {
+        None => true,
+        Some("setup" | "manifest" | "help") => true,
+        Some("-V" | "--version") => !has_json && args.len() == 1,
+        _ => false,
+    };
+    if !clap_handled {
         client::main();
         return;
     }
@@ -94,11 +99,29 @@ fn main() {
     match run(name, sub, &manifest) {
         Ok(value) => println!("{value}"),
         Err(err) => {
+            let (exit, code, category) = match &err {
+                Error::Input(_) => (3, "INVALID_INPUT", "validation"),
+                Error::Validation(_) => (3, "VALIDATION_ERROR", "validation"),
+                _ => (1, "OPERATIONAL_ERROR", "operational"),
+            };
             eprintln!(
                 "{}",
-                json!({"status":err.status_tag(),"error":err.to_string()})
+                json!({
+                    "ok": false,
+                    "status": err.status_tag(),
+                    "error": {
+                        "type": format!("urn:docpress:error:{category}"),
+                        "code": code,
+                        "category": category,
+                        "message": err.to_string(),
+                        "retryable": false,
+                        "retry_after_ms": Value::Null,
+                        "recovery_hint": "Run 'docpress schema' or 'docpress --help' to inspect valid usage.",
+                        "next_actions": ["docpress schema"],
+                    }
+                })
             );
-            std::process::exit(err.exit_code());
+            std::process::exit(exit);
         }
     }
 }

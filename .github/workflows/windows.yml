@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [master]
-    tags: ['v6.1.0']
+    tags: ['v6.2.0']
     paths: ['core-rs/**', 'windows/**', 'site/example/**', 'tests/**', 'skills/docpress/**', 'get-started*.md', '.github/workflows/windows.yml']
 permissions:
   contents: read
@@ -30,11 +30,11 @@ jobs:
           if-no-files-found: error
 
   linux:
-    if: github.ref == 'refs/tags/v6.1.0'
+    if: github.ref == 'refs/tags/v6.2.0'
     uses: ./.github/workflows/test.yml
 
   publish:
-    if: github.ref == 'refs/tags/v6.1.0'
+    if: github.ref == 'refs/tags/v6.2.0'
     needs: [bundle, linux]
     runs-on: ubuntu-latest
     permissions:
@@ -49,7 +49,7 @@ jobs:
         run: |
           sha256sum --check SHA256SUMS.txt
           unzip -tq DocPress-Windows-x64.zip
-          gh release create v6.1.0 --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
-            --title "DocPress 6.1.0 · Standalone CLI" \
-            --notes 'Use docpress directly for all 28 commands on Windows, Linux and WSL. The portable ZIP includes the docpress-cli compatibility alias and document tools. Upgrade the skill alongside the executable. Existing DocPress 6 workspaces remain supported. [Setup and verification](https://erwin-rs.github.io/doc-compression-skill/get-started.md)' \
+          gh release create v6.2.0 --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "DocPress 6.2.0 · Cli-craft 0.4 Standalone CLI" \
+            --notes 'Use docpress directly for all 28 commands on Windows, Linux and WSL with the Cli-craft 0.4 agent contract (RFC 9457 JSON errors, strict --max-bytes budgets, NDJSON, --items-path and --result-file). The portable ZIP includes the docpress-cli compatibility alias and document tools. Upgrade the skill alongside the executable. Existing DocPress 6 workspaces remain supported. [Setup and verification](https://erwin-rs.github.io/doc-compression-skill/get-started.md)' \
             DocPress-Windows-x64.zip SHA256SUMS.txt

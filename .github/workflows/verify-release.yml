@@ -12,14 +12,14 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Compare the published bundle with its own skill, even as master evolves.
-          ref: v6.1.0
+          ref: v6.2.0
           persist-credentials: false
       - name: Download and verify the published archive in Windows PowerShell
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $dir = Join-Path $env:LOCALAPPDATA 'DocPress\6.1.0'
-          $base = 'https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.1.0'
+          $dir = Join-Path $env:LOCALAPPDATA 'DocPress\6.2.0'
+          $base = 'https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.0'
           $zip = Join-Path $env:TEMP ("DocPress-" + [guid]::NewGuid() + ".zip")
           Write-Host "Downloading the release"
           & { $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest "$base/DocPress-Windows-x64.zip" -UseBasicParsing -OutFile $zip }

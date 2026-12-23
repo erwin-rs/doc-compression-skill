@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.2.0
+
+- Upgraded the standalone `docpress` CLI parser (`core-rs/src/bin/docpress/`) from Cli-craft 0.2 to **Cli-craft 0.4** (`agent-first-cli-2026`, Gold 8/8):
+  - RFC 9457 JSON error envelopes on `stderr` with semantic exit codes (`0` ok, `1` operational, `2` usage, `3` validation/confirmation, `4` auth, `5` transient, `6` not found).
+  - Strict `--max-bytes` output budgets for JSON and NDJSON that count truncation metadata and the trailing newline, failing loudly with `OUTPUT_BUDGET_TOO_SMALL` (exit `3`) below 19 bytes.
+  - Added `--format json|ndjson`, `--full`, `--items-path`, `--result-file` (atomic private `0600` file output), `schema --search`/`--limit`, full command descriptors (`$schema`, `annotations`, `exit_codes`, `output_schema`, `next_actions`), and `planned_actions` in `--dry-run`.
+  - Updated `core-rs/LICENSE-Cli-craft` to the canonical verbatim SPDX Apache-2.0 text and refreshed the bilingual GitHub Pages website and guides.
+
 ## 6.1.0
 
 - One standalone Rust executable for all 28 commands on Windows, Linux and WSL. The CLI embeds a contract generated with Cli-craft 0.2 and calls the editing engine directly.

@@ -1,6 +1,6 @@
 # DocPress · Shorten documents with your AI agent
 
-[Español](README.es.md) · [Website](https://erwin-rs.github.io/doc-compression-skill/) · [Windows x64 ZIP](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.1.0/DocPress-Windows-x64.zip) · [Commands](https://erwin-rs.github.io/doc-compression-skill/commands/)
+[Español](README.es.md) · [Website](https://erwin-rs.github.io/doc-compression-skill/) · [Windows x64 ZIP](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.0/DocPress-Windows-x64.zip) · [Commands](https://erwin-rs.github.io/doc-compression-skill/commands/)
 
 <img src="site/assets/press.webp" align="right" width="36%" alt="A hand press turns a stack of pages into a slim book">
 
@@ -20,7 +20,7 @@ Read https://erwin-rs.github.io/doc-compression-skill/get-started.md and set up 
 
 ## Try it on Windows
 
-1. [Download DocPress for Windows x64](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.1.0/DocPress-Windows-x64.zip). The [release](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.1.0) includes a SHA-256 checksum.
+1. [Download DocPress for Windows x64](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.0/DocPress-Windows-x64.zip). The [release](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.2.0) includes a SHA-256 checksum.
 2. Right-click the ZIP and select **Extract All**. Open **Start DocPress.cmd**. The demo edits a sample in a temporary folder. Keep the folder together.
 3. Tell your agent where you extracted it. Try asking “Use DocPress on chapter.pdf. Remove repetition, keep the definitions and citations, and show me the changes before exporting a new PDF.”
 
@@ -47,7 +47,7 @@ DocPress runs locally without an API key. Your agent may send passages to its mo
 
 ## Use the CLI
 
-DocPress 6.1 ships all 28 commands and the engine in one executable. Upgrade the skill and keep your existing projects. The `docpress-cli` alias remains available. Try it in a fresh folder with a copy of the document.
+DocPress 6.2 ships all 28 commands and the engine in one executable with the **Cli-craft 0.4** agent contract (RFC 9457 JSON errors on `stderr` with semantic exit codes `0`–`6`, `--format json|ndjson`, `--items-path`, `--result-file`, `schema --search`/`--limit`, and strict `--max-bytes` budgets counting metadata and the final newline with `OUTPUT_BUDGET_TOO_SMALL`). Upgrade the skill and keep your existing projects. The `docpress-cli` alias remains available. Try it in a fresh folder with a copy of the document.
 
 ```sh
 docpress schema init
@@ -72,4 +72,4 @@ The Rust executable replaces the CLI-Anything Python harness for new projects. K
 
 [Release notes](CHANGELOG.md) · [Integration tests](tests/test_craft.py) · [Build the website](site/README.md) · [MIT license](LICENSE) · [Bundled tools](windows/NOTICE.txt)
 
-[Cli-craft 0.2 · Apache 2.0](core-rs/LICENSE-Cli-craft) · [CLI](core-rs/src/bin/docpress/client.rs)
+[Cli-craft 0.4 · Apache 2.0](core-rs/LICENSE-Cli-craft) · [CLI](core-rs/src/bin/docpress/client.rs)

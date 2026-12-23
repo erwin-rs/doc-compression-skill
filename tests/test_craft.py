@@ -159,3 +159,43 @@ class Craft(unittest.TestCase):
         self.assertNotIn("mentioned",text)
         self.assertTrue((self.dir/"final.pdf").read_bytes().startswith(b"%PDF-"))
         self.assertEqual(self.app("init",{"source":"final.pdf","project":"again.docpress"})["format"],"pdf")
+
+    def test_cli_craft_04_budget_and_errors(self):
+        for fmt, budget in (("json", 80), ("ndjson", 512)):
+            proc = subprocess.run(
+                ["docpress", "schema", "--fields", "command", "--format", fmt, "--max-bytes", str(budget)],
+                cwd=self.dir, capture_output=True, timeout=15, check=True,
+            )
+            self.assertGreater(len(proc.stdout), 0)
+            self.assertLessEqual(len(proc.stdout), budget)
+            for line in proc.stdout.decode("utf-8").splitlines():
+                json.loads(line)
+        too_small = subprocess.run(
+            ["docpress", "schema", "--max-bytes", "10"],
+            cwd=self.dir, capture_output=True, text=True, timeout=15,
+        )
+        self.assertEqual(too_small.returncode, 3)
+        err = json.loads(too_small.stderr)["error"]
+        self.assertEqual(err["code"], "OUTPUT_BUDGET_TOO_SMALL")
+        self.assertEqual(err["category"], "validation")
+        self.assertTrue(err["type"].startswith("urn:docpress:error:"))
+        unknown_flag = subprocess.run(
+            ["docpress", "--unknown-flag-probe=1"],
+            cwd=self.dir, capture_output=True, text=True, timeout=15,
+        )
+        self.assertEqual(unknown_flag.returncode, 2)
+        self.assertEqual(json.loads(unknown_flag.stderr)["error"]["code"], "UNKNOWN_OPTION")
+        missing_cmd = subprocess.run(
+            ["docpress", "schema", "nonexistent-probe-999"],
+            cwd=self.dir, capture_output=True, text=True, timeout=15,
+        )
+        self.assertEqual(missing_cmd.returncode, 6)
+        self.assertEqual(json.loads(missing_cmd.stderr)["error"]["code"], "COMMAND_NOT_FOUND")
+        out_file = self.dir / "schema-out.json"
+        saved = self.invoke("docpress", "schema", "--result-file", str(out_file))
+        self.assertTrue(saved["saved"])
+        self.assertEqual(len(json.loads(out_file.read_text(encoding="utf-8"))), 28)
+        self.assertEqual(
+            [c["command"] for c in self.invoke("docpress", "schema", "--search", "export", "--limit", "2")],
+            ["export-pdf", "export-docx"],
+        )
