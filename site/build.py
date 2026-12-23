@@ -388,20 +388,12 @@ def page(path, name, title, desc, body):
 <link rel="stylesheet" href="{ASSETS}vendor/animate.min.css">
 <link rel="stylesheet" href="{ASSETS}vendor/hover-min.css">
 <link rel="stylesheet" href="{ASSETS}vendor/aos.css">
-<link rel="stylesheet" href="{ASSETS}vendor/magic.min.css">
-<link rel="stylesheet" href="{ASSETS}vendor/csshake.min.css">
-<link rel="stylesheet" href="{ASSETS}vendor/loading.min.css">
-<link rel="stylesheet" href="{ASSETS}vendor/transition.min.css">
-<link rel="stylesheet" href="{ASSETS}vendor/splitting.css">
 <link rel="stylesheet" href="{ASSETS}style.css">
 <link rel="stylesheet" href="{ASSETS}vendor/hyper-motion.css">
 <script type="application/ld+json">{json.dumps(schema,ensure_ascii=False)}</script>
 <script defer src="{ASSETS}vendor/aos.js"></script>
-<script defer src="{ASSETS}vendor/splitting.min.js"></script>
-<script defer src="{ASSETS}vendor/vanilla-tilt.min.js"></script>
-<script defer src="{ASSETS}vendor/confetti.browser.js"></script>
-<script defer src="{ASSETS}vendor/particles.js"></script>
 <script defer src="{ASSETS}vendor/rough-notation.iife.js"></script>
+<script defer src="{ASSETS}vendor/confetti.browser.js"></script>
 <script defer src="{ASSETS}site.js"></script>
 <script defer src="{ASSETS}vendor/hyper-motion.js" data-theme="docpress"></script></head>
 <body><div class="wrap"><header>{brand_header}<div class="nav"><nav>{nav}</nav><div class="langs">{links}</div>
