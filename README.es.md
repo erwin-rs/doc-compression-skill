@@ -1,6 +1,6 @@
 # DocPress · Acortá documentos con tu agente de IA
 
-[English](README.md) · [Sitio](https://erwin-rs.github.io/doc-compression-skill/es/) · [Windows x64](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.0/DocPress-Windows-x64.zip) · [Comandos](https://erwin-rs.github.io/doc-compression-skill/es/commands/)
+[English](README.md) · [Sitio](https://erwin-rs.github.io/doc-compression-skill/es/) · [Windows x64](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.1/DocPress-Windows-x64.zip) · [Comandos](https://erwin-rs.github.io/doc-compression-skill/es/commands/)
 
 <img src="site/assets/press.webp" align="right" width="36%" alt="Una prensa convierte una pila de hojas en un libro delgado">
 
@@ -20,7 +20,7 @@ Leé https://erwin-rs.github.io/doc-compression-skill/get-started.es.md y config
 
 ## Probar en Windows
 
-1. [Descargá el ZIP para Windows x64](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.0/DocPress-Windows-x64.zip). La [versión publicada](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.2.0) incluye el SHA-256.
+1. [Descargá el ZIP para Windows x64](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.1/DocPress-Windows-x64.zip). La [versión publicada](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.2.1) incluye el SHA-256.
 2. Hacé clic derecho, elegí **Extraer todo** y abrí **Start DocPress.cmd**. La demo trabaja sobre un ejemplo en una carpeta temporal.
 3. Indicá a tu agente dónde extrajiste el ZIP. Probá con “Usá DocPress con capitulo.pdf. Sacá las repeticiones, conservá las definiciones y las citas y mostrame los cambios antes de exportar un PDF nuevo”.
 
@@ -47,13 +47,17 @@ DocPress funciona localmente sin clave de API. Tu agente puede enviar fragmentos
 
 ## Usar la terminal
 
-DocPress 6.2 reúne los 28 comandos y el motor en un solo ejecutable con el contrato **Cli-craft 0.4** para agentes (errores RFC 9457 JSON por `stderr` con códigos semánticos `0`–`6`, `--format json|ndjson`, `--items-path`, `--result-file`, `schema --search`/`--limit` y presupuesto estricto `--max-bytes` que cuenta metadatos y salto final con `OUTPUT_BUDGET_TOO_SMALL`). Si venís de una versión anterior, actualizá el ejecutable y la skill y conservá tus proyectos. El alias `docpress-cli` sigue disponible. Probalo desde una carpeta nueva con una copia del documento.
+DocPress 6.2.1 reúne los 28 comandos y el motor en un solo ejecutable con el contrato **Cli-craft 0.4.1** para agentes. Si venís de una versión anterior, actualizá el ejecutable y la skill y conservá tus proyectos. El alias `docpress-cli` sigue disponible. Probalo desde una carpeta nueva con una copia del documento.
 
 ```sh
 docpress schema init
 docpress init --source chapter.pdf
 docpress next --fields blocks
 ```
+
+Buscá comandos con `schema --search` y `--limit`. Elegí la salida con `--format json|ndjson` y `--items-path`. Los errores se informan en JSON RFC 9457 por `stderr` con códigos de salida del `1` al `6`.
+
+Si usás `--max-bytes`, reservá al menos 64 bytes para escrituras o `--result-file` y 19 para consultas. DocPress rechaza límites menores antes de escribir. Si aparece `OUTPUT_AFTER_SUCCESS`, el cambio ya se hizo. Consultá `docpress info` o revisá el archivo exportado. No repitas el comando.
 
 [SKILL.md](skills/docpress/SKILL.md) explica la revisión. [docpress.json](core-rs/docpress.json) define 28 comandos. DocPress valida argumentos y firmas de archivo y devuelve JSON directamente. En Windows seguí la guía del ZIP portátil.
 
@@ -63,4 +67,4 @@ El ejecutable en Rust reemplaza la interfaz de CLI-Anything para proyectos nuevo
 
 [Cambios](CHANGELOG.md) · [Pruebas](tests/test_craft.py) · [Licencia MIT](LICENSE) · [Herramientas incluidas](windows/NOTICE.txt)
 
-[Cli-craft 0.4 · Apache 2.0](core-rs/LICENSE-Cli-craft) · [CLI](core-rs/src/bin/docpress/client.rs)
+[Cli-craft 0.4.1 · Apache 2.0](core-rs/LICENSE-Cli-craft) · [CLI](core-rs/src/bin/docpress/client.rs)

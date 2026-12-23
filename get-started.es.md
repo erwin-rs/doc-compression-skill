@@ -9,13 +9,13 @@ comandos y pasale los pasos locales. Una instalación remota no cambia su PC.
 Usá PowerShell sin permisos de administrador. Si el usuario ya extrajo el ZIP,
 asigná su ruta a $dir y saltá al segundo bloque. Si ya hay una instalación,
 comprobá versiones y conservá los archivos del usuario. Para una instalación nueva
-descargá la [versión portátil](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.2.0)
+descargá la [versión portátil](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.2.1)
 y verificá su SHA-256. No instales Rust, Python ni paquetes del sistema.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$dir = Join-Path $env:LOCALAPPDATA 'DocPress\6.2.0'
-$base = 'https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.0'
+$dir = Join-Path $env:LOCALAPPDATA 'DocPress\6.2.1'
+$base = 'https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.1'
 $zip = Join-Path $env:TEMP ("DocPress-" + [guid]::NewGuid() + ".zip")
 if (Test-Path -LiteralPath $dir) { throw "Check the existing installation first" }
 & { $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest "$base/DocPress-Windows-x64.zip" -UseBasicParsing -OutFile $zip }
@@ -60,7 +60,7 @@ SKILL.md. No uses la revisión de ejemplo en otro texto. En Windows terminá ac�
 
 ## Linux y WSL
 
-Usá `docpress --version`. Si encontrás una versión anterior a 6.2, avisale al usuario y ofrecé actualizar el ejecutable y la skill. Conservá los proyectos y cualquier cambio local. Ya no hace falta generar un cliente ni instalar Cli-craft. Desde una carpeta nueva con Git, Rust estable, Cargo y un compilador de C, ejecutá lo siguiente.
+Usá `docpress --version`. Si encontrás una versión anterior a 6.2.1, avisale al usuario y ofrecé actualizar el ejecutable y la skill. Conservá los proyectos y cualquier cambio local. Ya no hace falta generar un cliente ni instalar Cli-craft. Desde una carpeta nueva con Git, Rust estable, Cargo y un compilador de C, ejecutá lo siguiente.
 
 ```sh
 git clone https://github.com/erwin-rs/doc-compression-skill.git

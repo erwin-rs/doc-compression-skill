@@ -199,3 +199,79 @@ class Craft(unittest.TestCase):
             [c["command"] for c in self.invoke("docpress", "schema", "--search", "export", "--limit", "2")],
             ["export-pdf", "export-docx"],
         )
+
+    def test_cli_craft_041_version_and_preflight(self):
+        for name in ("docpress", "docpress-cli"):
+            version = self.invoke(name, "version")
+            self.assertEqual(version["version"], "6.2.1")
+            self.assertEqual(version["generator_version"], "0.4.1")
+        for flag, value, code in (
+            ("--max-bytes", "10", "OUTPUT_BUDGET_TOO_SMALL"),
+            ("--max-bytes", "63", "OUTPUT_BUDGET_TOO_SMALL"),
+            ("--fields", " , ", "INVALID_FIELD_MASK"),
+            ("--items-path", "missing-slash", "INVALID_INPUT"),
+        ):
+            with self.subTest(flag=flag, value=value):
+                err = self.invoke("docpress", "init", "--source", "chapter.md", flag, value, fail=True)
+                self.assertEqual(err["code"], code)
+                self.assertFalse((self.dir / "study.docpress").exists())
+        self.assertTrue(self.invoke("docpress", "init", "--source", "chapter.md",
+                                    "--max-bytes", "64")["truncated"])
+        self.assertTrue(self.invoke("docpress", "info", "--max-bytes", "19")["truncated"])
+
+    def test_output_failure_after_write(self):
+        proc = subprocess.run(
+            ["docpress", "init", "--source", "chapter.md", "--fields", "missing",
+             "--result-file", "incomplete.json"],
+            cwd=self.dir, capture_output=True, timeout=15,
+        )
+        self.assertEqual(proc.returncode, 1)
+        error = json.loads(proc.stderr)["error"]
+        self.assertEqual(error["code"], "OUTPUT_AFTER_SUCCESS")
+        self.assertIs(error["retryable"], False)
+        self.assertEqual(error["next_actions"], [])
+        self.assertIs(error["details"]["backend_succeeded"], True)
+        self.assertIs(error["details"]["retryable"], False)
+        self.assertEqual(error["details"]["cause"], "INVALID_INPUT")
+        self.assertEqual(error["details"]["project"], "study.docpress")
+        self.assertFalse((self.dir / "incomplete.json").exists())
+        self.assertEqual(self.app("info")["compressed_words"], 14)
+        self.assertEqual(self.invoke("docpress", "info", "--fields", "missing",
+                                     fail=True)["code"], "INVALID_INPUT")
+
+    def test_write_receipt_without_result_file(self):
+        error = self.invoke("docpress", "init", "--source", "chapter.md",
+                            "--fields", "missing", fail=True)
+        self.assertEqual(error["code"], "OUTPUT_AFTER_SUCCESS")
+        self.assertEqual(self.app("info")["compressed_words"], 14)
+        error = self.invoke("docpress", "inspect", "--output", "inventory.json",
+                            "--items-path", "/missing", fail=True)
+        self.assertEqual(error["code"], "OUTPUT_AFTER_SUCCESS")
+        self.assertEqual(error["details"]["output"], "inventory.json")
+        self.assertEqual(json.loads((self.dir / "inventory.json").read_bytes())["words"], 14)
+
+    def test_result_file_cleanup(self):
+        path = self.dir / "existing.json"
+        path.write_bytes(b"previous result")
+        init = ("docpress", "init", "--source", "chapter.md", "--result-file", str(path))
+        self.invoke(*init, "--dry-run", "--fields", "missing", fail=True)
+        self.assertEqual(path.read_bytes(), b"previous result")
+        self.assertEqual(self.invoke(*init, fail=True)["code"], "OUTPUT_PATH_EXISTS")
+        self.assertEqual(path.read_bytes(), b"previous result")
+        self.assertFalse((self.dir / "study.docpress").exists())
+        saved = self.dir / "full-result-with-a-long-file-name.json"
+        summary = self.invoke("docpress", "init", "--source", "chapter.md",
+                              "--result-file", str(saved), "--max-bytes", "64")
+        self.assertEqual(summary, {"saved": True, "bytes": saved.stat().st_size})
+        self.assertEqual(json.loads(saved.read_bytes())["words"], 14)
+
+    @unittest.skipUnless(Path("/dev/full").exists(), "needs a failing stdout device")
+    def test_saved_result_survives_broken_stdout(self):
+        with open("/dev/full", "wb") as sink:
+            proc = subprocess.run(
+                ["docpress", "init", "--source", "chapter.md", "--result-file", "saved.json"],
+                cwd=self.dir, stdout=sink, stderr=subprocess.PIPE, timeout=15,
+            )
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(json.loads(proc.stderr)["error"]["code"], "OUTPUT_AFTER_SUCCESS")
+        self.assertEqual(json.loads((self.dir / "saved.json").read_bytes())["words"], 14)

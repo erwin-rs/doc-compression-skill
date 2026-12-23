@@ -21,7 +21,7 @@ Leave the original untouched. Keep the project, drafts and audit private since t
 can contain removed passages. DocPress runs locally and needs no API key. Your own
 agent's data handling still applies.
 
-Run `docpress --version`. For versions before 6.2, tell the user that a standalone
+Run `docpress --version`. For versions before 6.2.1, tell the user that a standalone
 upgrade is available. Keep their workspaces and check for local skill edits.
 Follow the [setup guide](https://erwin-rs.github.io/doc-compression-skill/get-started.md).
 On Windows keep the tools folder next to docpress.exe and use UTF-8 for stdin.
@@ -36,7 +36,12 @@ docpress next
 ```
 
 Pass a JSON object via `--params` or `--stdin`. Use `--dry-run` to validate input.
-Use `--fields`, `--format json|ndjson`, `--items-path`, `--result-file`, and strict `--max-bytes` (minimum 19 bytes including metadata and trailing newline; smaller budgets return `OUTPUT_BUDGET_TOO_SMALL`).
+Use `--fields`, `--format json|ndjson` and `--items-path` to select output.
+Use a new path for `--result-file`. If you set `--max-bytes`, allow 64 bytes
+for writes or a file receipt and 19 for reads, including the final newline.
+Smaller budgets return `OUTPUT_BUDGET_TOO_SMALL` before writing.
+If you see `OUTPUT_AFTER_SUCCESS` or `error.details.backend_succeeded`, the
+write completed. Do not retry. Check `docpress info` or inspect the exported file.
 Read JSON directly and check exit status (`0` ok, `1` operational, `2` usage, `3` validation, `6` not found). For verified PDF and DOCX output, check
 `path` and `bytes`. The compatibility alias nests engine output under `result`. Inspect RFC 9457 JSON errors on stderr on failure. Use relative paths.
 

@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! Adapted from Cli-craft 0.4 (Apache-2.0). Dispatch into the linked Rust
+//! Adapted from Cli-craft 0.4.1 (Apache-2.0). Dispatch into the linked Rust
 //! engine, without spawning another executable or requiring a local manifest.
 use docpress_core::model::DocPressError;
 use serde_json::{json, Value};
@@ -7,7 +7,7 @@ use std::path::Path;
 use std::{collections::BTreeMap, env, io::Read};
 
 const NAME: &str = "docpress";
-const GENERATOR_VERSION: &str = "0.4.0";
+const GENERATOR_VERSION: &str = "0.4.1";
 
 #[derive(Debug)]
 struct CliError {
@@ -61,12 +61,12 @@ fn not_found_err(code: &str, msg: &str) -> CliError {
 fn failure(s: &str) -> CliError {
     CliError::new(1, "OPERATIONAL_ERROR", "operational", s)
 }
-fn budget_error() -> CliError {
+fn budget_error(min: usize) -> CliError {
     invalid_code(
         "OUTPUT_BUDGET_TOO_SMALL",
-        "max-bytes cannot hold the JSON truncation notice and trailing newline (minimum 19 bytes)",
+        &format!("--max-bytes must allow at least {min} bytes for this operation"),
     )
-    .with_hint("Raise --max-bytes (at least 19 bytes, or 64 with --result-file) or use --full.")
+    .with_hint("Raise --max-bytes or use --full.")
 }
 
 fn string(v: &Value) -> &str {
@@ -138,6 +138,7 @@ struct Options {
     search: Option<String>,
     items_path: Option<String>,
     result_file: Option<String>,
+    completion: Option<Value>,
     format: OutputFormat,
     params: Option<String>,
     stdin: bool,
@@ -346,12 +347,10 @@ fn input(op: &Value, opts: &Options) -> Result<Value> {
     Ok(params)
 }
 
-fn descriptor(op: &Value) -> Value {
-    let destructive = op["destructive"] == true;
-    let cmd = string(&op["command"]);
-    let read_only = !destructive
+fn is_read_only(op: &Value) -> bool {
+    op["destructive"] != true
         && matches!(
-            cmd,
+            string(&op["command"]),
             "capabilities"
                 | "info"
                 | "pages"
@@ -361,7 +360,13 @@ fn descriptor(op: &Value) -> Value {
                 | "diff"
                 | "glossary"
                 | "history"
-        );
+        )
+}
+
+fn descriptor(op: &Value) -> Value {
+    let destructive = op["destructive"] == true;
+    let cmd = string(&op["command"]);
+    let read_only = is_read_only(op);
     json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "standard": "agent-first-cli-2026",
@@ -507,6 +512,10 @@ fn execute(cmd: &str, opts: &mut Options) -> Result<Option<Value>> {
         redact(&mut plan);
         return Ok(Some(plan));
     }
+    let may_write = !is_read_only(op);
+    if may_write && !opts.full && opts.bytes.is_some_and(|b| b < 64) {
+        return Err(budget_error(64));
+    }
     let manifest: Value =
         serde_json::from_str(super::MANIFEST).map_err(|_| failure("invalid embedded manifest"))?;
     let mut argv = vec![NAME.to_owned(), path.to_owned()];
@@ -532,6 +541,16 @@ fn execute(cmd: &str, opts: &mut Options) -> Result<Option<Value>> {
             _ => failure(&msg).with_details(json!({"status": tag})),
         }
     })?;
+    if may_write {
+        let mut receipt = json!({
+            "backend_succeeded": true, "retryable": false,
+            "command": path, "project": params["project"],
+        });
+        if let Some(output) = params.get("output") {
+            receipt["output"] = output.clone();
+        }
+        opts.completion = Some(receipt);
+    }
     if let Some(verify) = op["verify_output"].as_object() {
         let file = string(&params[string(&verify["param"])]);
         let bytes = check_file(file, string(&verify["expected_magic"]))?;
@@ -614,7 +633,7 @@ fn bound_output(
         return Ok(rendered);
     }
     if limit < 19 {
-        return Err(budget_error());
+        return Err(budget_error(19));
     }
     let mut meta = json!({
         "truncated": true,
@@ -679,7 +698,7 @@ fn bound_output(
     if minimal.len() < limit {
         Ok(minimal)
     } else {
-        Err(budget_error())
+        Err(budget_error(19))
     }
 }
 
@@ -687,7 +706,7 @@ fn output(mut v: Value, opts: &Options) -> Result<String> {
     let limit_bytes = opts.bytes.filter(|_| !opts.full);
     if let Some(max) = limit_bytes {
         if max < 19 {
-            return Err(budget_error());
+            return Err(budget_error(19));
         }
     }
     let page_size = opts.page.or(opts.limit);
@@ -745,11 +764,31 @@ fn output(mut v: Value, opts: &Options) -> Result<String> {
 fn start() -> Result<()> {
     use std::io::Write;
     let (cmd, mut opts) = parse(env::args().skip(1).collect())?;
+    if !opts.full && opts.bytes.is_some_and(|b| b < 19) {
+        return Err(budget_error(19));
+    }
+    if opts
+        .fields
+        .as_deref()
+        .is_some_and(|s| s.split(',').all(|part| part.trim().is_empty()))
+    {
+        return Err(invalid_code(
+            "INVALID_FIELD_MASK",
+            "empty --fields selector",
+        ));
+    }
+    if opts
+        .items_path
+        .as_deref()
+        .is_some_and(|p| !p.starts_with('/'))
+    {
+        return Err(invalid("expected a JSON pointer starting with /"));
+    }
     let mut file = None;
     if !opts.dry && !cmd.is_empty() && !opts.help {
         if let Some(path) = &opts.result_file {
             if !opts.full && opts.bytes.is_some_and(|b| b < 64) {
-                return Err(budget_error());
+                return Err(budget_error(64));
             }
             let mut open = std::fs::OpenOptions::new();
             open.create_new(true).write(true);
@@ -763,37 +802,49 @@ fn start() -> Result<()> {
             })?);
         }
     }
-    let result = (|| {
+    let result: Result<()> = (|| {
         if let Some(v) = execute(&cmd, &mut opts)? {
             let rendered = if let Some(f) = file.as_mut() {
-                let limit = opts.bytes.take();
+                let limit = opts.bytes.take().filter(|_| !opts.full);
                 let data = output(v, &opts)?;
                 writeln!(f, "{data}")
                     .and_then(|_| f.sync_all())
                     .map_err(|_| failure("cannot save result"))?;
-                let summary = json!({
-                    "saved": true,
-                    "path": opts.result_file,
-                    "bytes": data.len() + 1,
-                });
-                opts.bytes = limit;
-                opts.fields = None;
-                opts.items_path = None;
-                output(summary, &opts)?
+                file.take();
+                let mut summary =
+                    json!({"saved": true, "path": opts.result_file, "bytes": data.len() + 1});
+                if limit.is_some_and(|n| summary.to_string().len() >= n) {
+                    summary.as_object_mut().unwrap().remove("path");
+                }
+                summary.to_string()
             } else {
                 output(v, &opts)?
             };
-            let _ = writeln!(std::io::stdout().lock(), "{rendered}");
+            writeln!(std::io::stdout().lock(), "{rendered}")
+                .map_err(|_| failure("stdout write failed"))?;
         }
         Ok(())
     })();
-    if result.is_err() {
+    if result.is_err() && file.is_some() {
         drop(file);
-        if let Some(path) = &opts.result_file {
-            let _ = std::fs::remove_file(path);
-        }
+        let _ = std::fs::remove_file(opts.result_file.unwrap());
     }
-    result
+    result.map_err(|error| {
+        let Some(mut receipt) = opts.completion else {
+            return error;
+        };
+        receipt["cause"] = json!(error.code);
+        let mut report = CliError::new(
+            1,
+            "OUTPUT_AFTER_SUCCESS",
+            "operational",
+            "DocPress completed the operation but could not process its output.",
+        )
+        .with_hint("Do not repeat the operation. Check the project with docpress info or inspect the output file.")
+        .with_details(receipt);
+        report.next_actions.clear();
+        report
+    })
 }
 
 pub(super) fn main() {

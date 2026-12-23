@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.2.1
+
+- Adopted Cli-craft 0.4.1 output checks. Writes and file receipts need at least 64 bytes when a limit is set. Reads still accept 19 bytes. DocPress rejects empty field selectors and malformed pointer prefixes before writing.
+- If a write succeeds but output fails, DocPress reports `OUTPUT_AFTER_SUCCESS` (exit `1`), `backend_succeeded: true` and `retryable: false`. Check the project or export without repeating the command.
+- Failed dry runs preserve existing files. A failed stdout write leaves a completed result file in place.
+
 ## 6.2.0
 
 - Upgraded the standalone `docpress` CLI parser (`core-rs/src/bin/docpress/`) from Cli-craft 0.2 to **Cli-craft 0.4** (`agent-first-cli-2026`, Gold 8/8):
