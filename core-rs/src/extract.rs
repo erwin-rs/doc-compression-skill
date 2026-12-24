@@ -511,13 +511,8 @@ fn extract_pdf(
         .filter(|s| !s.is_empty());
 
     // Create temp dir for pdftohtml -xml (so it writes XML + extracted images cleanly)
-    let tmp_dir = std::env::temp_dir().join(format!(
-        "docpress-xml-{}-{}",
-        std::process::id(),
-        sha256_str(&source.to_string_lossy())[..8].to_string()
-    ));
-    let _ = fs::remove_dir_all(&tmp_dir);
-    fs::create_dir_all(&tmp_dir)?;
+    let work = crate::private_dir_in(&std::env::temp_dir())?;
+    let tmp_dir = work.path();
     let xml_prefix = tmp_dir.join("doc");
 
     let mut xml_pages: Vec<XmlPage> = Vec::new();
@@ -965,8 +960,6 @@ fn extract_pdf(
             headers_stripped: stripped,
         });
     }
-
-    let _ = fs::remove_dir_all(&tmp_dir);
 
     let canonical = canonical_parts.join("\n\n") + "\n";
     fs::write(output_md, canonical.as_bytes())?;

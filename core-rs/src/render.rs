@@ -600,7 +600,7 @@ fn render_html_to_pdf(html_path: &Path, pdf_out: &Path) -> Result<String, DocPre
         if let Some(parent) = abs_pdf.parent() {
             fs::create_dir_all(parent)?;
         }
-        let profile = tempfile::tempdir()?;
+        let profile = crate::private_dir_in(&std::env::temp_dir())?;
         let normal = |path: &Path| {
             path.to_string_lossy()
                 .trim_start_matches(r"\\?\")
@@ -635,9 +635,8 @@ fn render_html_to_pdf(html_path: &Path, pdf_out: &Path) -> Result<String, DocPre
     }
 
     if let Some(lo) = which_bin("libreoffice") {
-        let tmp_dir = std::env::temp_dir().join(format!("docpress-lo-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&tmp_dir);
-        fs::create_dir_all(&tmp_dir)?;
+        let work = crate::private_dir_in(&std::env::temp_dir())?;
+        let tmp_dir = work.path();
         let profile_uri = format!("file://{}", tmp_dir.join("profile").to_string_lossy());
         let status = Command::new(&lo)
             .args([
@@ -661,10 +660,8 @@ fn render_html_to_pdf(html_path: &Path, pdf_out: &Path) -> Result<String, DocPre
                 fs::create_dir_all(parent)?;
             }
             fs::copy(&produced, pdf_out)?;
-            let _ = fs::remove_dir_all(&tmp_dir);
             return Ok("libreoffice-headless".to_string());
         }
-        let _ = fs::remove_dir_all(&tmp_dir);
     }
 
     Err(DocPressError::Render(
@@ -770,17 +767,10 @@ pub fn render_document(
         }
         "pdf" => {
             let html = build_html_document(compressed_md, source_md, plan, manifest, style, mode);
-            let tmp_dir = std::env::temp_dir().join(format!(
-                "docpress-render-{}-{}",
-                std::process::id(),
-                crate::model::sha256_str(&output_path.to_string_lossy())[..8].to_string()
-            ));
-            let _ = fs::remove_dir_all(&tmp_dir);
-            fs::create_dir_all(&tmp_dir)?;
-            let tmp_html: PathBuf = tmp_dir.join("document.html");
+            let work = crate::private_dir_in(&std::env::temp_dir())?;
+            let tmp_html: PathBuf = work.path().join("document.html");
             fs::write(&tmp_html, html.as_bytes())?;
             let engine = render_html_to_pdf(&tmp_html, output_path)?;
-            let _ = fs::remove_dir_all(&tmp_dir);
             let (verified, page_count, warnings) = verify_pdf(output_path)?;
             let meta = fs::metadata(output_path)?;
             Ok(RenderResult {
@@ -798,7 +788,7 @@ pub fn render_document(
         }
         "docx" => {
             if let Some(pandoc) = which_bin("pandoc") {
-                let tmp = tempfile::tempdir()?;
+                let tmp = crate::private_dir_in(&std::env::temp_dir())?;
                 let source = tmp.path().join("document.html");
                 fs::write(
                     &source,
@@ -836,10 +826,8 @@ pub fn render_document(
                 )
             })?;
             let html = build_html_document(compressed_md, source_md, plan, manifest, style, mode);
-            let tmp_dir =
-                std::env::temp_dir().join(format!("docpress-docx-{}", std::process::id()));
-            let _ = fs::remove_dir_all(&tmp_dir);
-            fs::create_dir_all(&tmp_dir)?;
+            let work = crate::private_dir_in(&std::env::temp_dir())?;
+            let tmp_dir = work.path();
             let tmp_html = tmp_dir.join("document.html");
             fs::write(&tmp_html, html.as_bytes())?;
             let profile_uri = format!("file://{}", tmp_dir.join("profile").to_string_lossy());
@@ -858,13 +846,11 @@ pub fn render_document(
                 .map_err(|e| DocPressError::Render(format!("LibreOffice DOCX failed: {}", e)))?;
             let produced = tmp_dir.join("document.docx");
             if !status.status.success() || !produced.is_file() {
-                let _ = fs::remove_dir_all(&tmp_dir);
                 return Err(DocPressError::Render(
                     "LibreOffice failed to produce DOCX output.".to_string(),
                 ));
             }
             fs::copy(&produced, output_path)?;
-            let _ = fs::remove_dir_all(&tmp_dir);
             let meta = fs::metadata(output_path)?;
             Ok(RenderResult {
                 status: "ok".to_string(),

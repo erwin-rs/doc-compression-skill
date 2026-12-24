@@ -1,11 +1,11 @@
 use clap::ArgMatches;
 use docpress_core::{
-    chunk, edits, extract,
+    at, chunk, edits, extract,
     model::{
         sha256_str, ApplyReport, DocPressError as Error, EditOp, EditPlan, GlossaryEntry,
         HighlightKeepSpec, StyleManifest, SCHEMA_VERSION,
     },
-    parser, render, review,
+    owner_only, parser, private_dir_in, render, review,
     review::ReviewDocument,
 };
 use serde::{Deserialize, Serialize};
@@ -48,8 +48,13 @@ fn number(args: &ArgMatches, key: &str) -> Result<usize> {
         .map_err(|_| Error::Input(format!("Expected a nonnegative integer for {key}")))
 }
 
+fn bad_json(path: &Path, e: serde_json::Error) -> Error {
+    Error::Input(format!("Invalid JSON in {}: {e}", path.display()))
+}
+
 fn read<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
-    Ok(serde_json::from_slice(&fs::read(path)?)?)
+    let bytes = fs::read(path).map_err(at(path))?;
+    serde_json::from_slice(&bytes).map_err(|e| bad_json(path, e))
 }
 
 fn json_bytes(data: &impl Serialize) -> Result<Vec<u8>> {
@@ -63,7 +68,7 @@ fn parent(path: &Path) -> &Path {
 }
 
 pub fn save(path: &Path, bytes: &[u8], replace: bool) -> Result<()> {
-    let mut file = NamedTempFile::new_in(parent(path))?;
+    let mut file = NamedTempFile::new_in(parent(path)).map_err(at(parent(path)))?;
     file.write_all(bytes)?;
     file.as_file().sync_all()?;
     if replace {
@@ -104,11 +109,12 @@ fn init(dir: &Path, args: &ArgMatches) -> Result<Value> {
             dir.display()
         )));
     }
-    let root = parent(dir).canonicalize()?.join(
+    let holder = parent(dir);
+    let root = holder.canonicalize().map_err(at(holder))?.join(
         dir.file_name()
             .ok_or_else(|| Error::Input("Missing project name".into()))?,
     );
-    let staging = tempfile::tempdir_in(parent(dir))?;
+    let staging = private_dir_in(holder).map_err(at(holder))?;
     let tmp = staging.path();
     let mut style = extract::extract_document(
         Path::new(arg(args, "source")),
@@ -147,6 +153,9 @@ fn init(dir: &Path, args: &ArgMatches) -> Result<Value> {
         max_words: (limit > 0).then_some(limit),
     };
     fs::write(tmp.join("state.json"), json_bytes(&project)?)?;
+    for file in ["canonical.md", "style_manifest.json", "state.json"] {
+        owner_only(&tmp.join(file))?;
+    }
     // On Windows rename already refuses to replace a directory.
     #[cfg(not(windows))]
     fs::create_dir(dir)?;
@@ -206,11 +215,12 @@ fn edit(name: &str, args: &ArgMatches, rev: &mut Revision, text: &str) -> Result
             });
         }
         "apply" => {
-            let raw: Value = read(Path::new(arg(args, "plan")))?;
+            let path = Path::new(arg(args, "plan"));
+            let raw: Value = read(path)?;
             let ops: Vec<EditOp> = if raw.is_array() {
-                serde_json::from_value(raw)?
+                serde_json::from_value(raw).map_err(|e| bad_json(path, e))?
             } else {
-                let plan: EditPlan = serde_json::from_value(raw)?;
+                let plan: EditPlan = serde_json::from_value(raw).map_err(|e| bad_json(path, e))?;
                 edits::apply_plan(text, &plan)?;
                 plan.edits
             };
@@ -283,7 +293,7 @@ fn render_export(
         ));
     }
     manifest.assets_dir = Some(dir.join("assets").to_string_lossy().into_owned());
-    let tmp = tempfile::tempdir_in(parent(out))?;
+    let tmp = private_dir_in(parent(out)).map_err(at(parent(out)))?;
     let staged = tmp.path().join(format!("document.{format}"));
     let mut result = render::render_document(
         candidate,
@@ -303,7 +313,8 @@ fn render_export(
     audit["draft"] = json!(draft);
     let bytes = json_bytes(audit)?;
     // Link only a finished file. Never replace an existing output or audit.
-    fs::hard_link(&staged, out)?;
+    owner_only(&staged)?;
+    fs::hard_link(&staged, out).map_err(at(out))?;
     if let Err(e) = save(&sidecar, &bytes, false) {
         let _ = fs::remove_file(out);
         return Err(e);
@@ -318,7 +329,8 @@ pub fn run(name: &str, args: &ArgMatches) -> Result<Value> {
     }
     let path = dir.join("state.json");
     // This inode is immutable across atomic state replacements.
-    let mut lock = fs::File::open(dir.join("canonical.md"))?;
+    let canonical = dir.join("canonical.md");
+    let mut lock = fs::File::open(&canonical).map_err(at(&canonical))?;
     lock.lock()?;
     let mut source = String::new();
     std::io::Read::read_to_string(&mut lock, &mut source)?;
