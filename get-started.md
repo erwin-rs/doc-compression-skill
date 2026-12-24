@@ -8,13 +8,13 @@ the local steps. A sandbox installation won't install anything on their PC.
 
 Use a regular PowerShell session. If the user extracted the ZIP, set $dir to
 that folder and skip to the second block. Check existing versions and preserve
-local files. For a new installation download the [portable release](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.2.1)
+local files. For a new installation download the [portable release](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.2.2)
 and verify its SHA-256. No Rust, Python or system package installation is needed.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$dir = Join-Path $env:LOCALAPPDATA 'DocPress\6.2.1'
-$base = 'https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.1'
+$dir = Join-Path $env:LOCALAPPDATA 'DocPress\6.2.2'
+$base = 'https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.2'
 $zip = Join-Path $env:TEMP ("DocPress-" + [guid]::NewGuid() + ".zip")
 if (Test-Path -LiteralPath $dir) { throw "Check the existing installation first" }
 & { $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest "$base/DocPress-Windows-x64.zip" -UseBasicParsing -OutFile $zip }
@@ -57,9 +57,9 @@ Report versions and paths. PDF export uses Microsoft Edge. For real documents
 use a fresh workspace and follow SKILL.md. Never reuse
 the sample review on other text. Stop here on Windows.
 
-## Linux and WSL
+## macOS, Linux and WSL
 
-Check `docpress --version`. For versions before 6.2.1, notify the user and offer to update the executable and skill. Preserve existing projects and local changes. No generator or separate client is required. From a fresh folder with Git, stable Rust, Cargo and a C compiler, run the following.
+Check `docpress --version`. For versions before 6.2.2, notify the user and offer to update the executable and skill. Preserve existing projects and local changes. No generator, Node.js, or Python runtime is required — DocPress 6.2.2 implements the Cli-craft 0.5.0 contract natively in one standalone Rust executable. From a fresh folder with Git, stable Rust (1.89+), Cargo and a C compiler, run the following.
 
 ```sh
 git clone https://github.com/erwin-rs/doc-compression-skill.git
@@ -67,11 +67,11 @@ cd doc-compression-skill
 cargo install --locked --path core-rs --bin docpress
 export PATH="$HOME/.cargo/bin:$PATH"
 mkdir -p "$HOME/.agents/skills"
-ln -sT "$PWD/skills/docpress" "$HOME/.agents/skills/docpress"
-ln -s "$HOME/.cargo/bin/docpress" "$HOME/.cargo/bin/docpress-cli"
+ln -sfn "$PWD/skills/docpress" "$HOME/.agents/skills/docpress"
+ln -sf "$HOME/.cargo/bin/docpress" "$HOME/.cargo/bin/docpress-cli"
 ```
 
-Links are optional. If they already exist, compare the targets before updating them.
+Links are optional. If they already exist, compare the targets before updating them (`ln -sfn` works identically on macOS and Linux).
 
 ### Verify in an empty directory
 
@@ -90,9 +90,7 @@ docpress diff --json
 Check each exit code and read the JSON response directly. The sample
 goes from 14 words to 9. Verify that the diff retains “42 maps from the
 nineteenth century”. The original must remain unchanged. No API key or PDF
-software is needed for this test. Use Poppler for PDF input, Chrome/Chromium
-or LibreOffice for PDF output, LibreOffice for DOCX export and Tesseract with
-the requested languages for OCR. Report missing tools relevant to the user's task.
+software is needed for this test. Use Poppler (`brew install poppler` on macOS or `apt install poppler-utils` on Linux) for PDF input, Chrome/Chromium, Microsoft Edge, or LibreOffice for PDF output, LibreOffice or Pandoc for DOCX export, and Tesseract with the requested languages for OCR. Report missing tools relevant to the user's task.
 
 Report the paths, versions, skill location and observed test result. For real
 documents start a fresh workspace, use the skill's review process, and never

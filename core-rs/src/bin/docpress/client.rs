@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! Adapted from Cli-craft 0.4.1 (Apache-2.0). Dispatch into the linked Rust
+//! Adapted from Cli-craft 0.5.0 (Apache-2.0). Dispatch into the linked Rust
 //! engine, without spawning another executable or requiring a local manifest.
 use docpress_core::model::DocPressError;
 use serde_json::{json, Value};
@@ -7,7 +7,7 @@ use std::path::Path;
 use std::{collections::BTreeMap, env, io::Read};
 
 const NAME: &str = "docpress";
-const GENERATOR_VERSION: &str = "0.4.1";
+const GENERATOR_VERSION: &str = "0.5.0";
 
 #[derive(Debug)]
 struct CliError {
@@ -129,6 +129,8 @@ struct Options {
     yes: bool,
     help: bool,
     describe: bool,
+    verbose: bool,
+    quiet: bool,
     fields: Option<String>,
     bytes: Option<usize>,
     full: bool,
@@ -174,6 +176,8 @@ fn parse(args: Vec<String>) -> Result<(String, Options)> {
                     | "--no-input"
                     | "--help"
                     | "--version"
+                    | "--verbose"
+                    | "--quiet"
                     | "--full"
             )
         {
@@ -187,11 +191,14 @@ fn parse(args: Vec<String>) -> Result<(String, Options)> {
                 opts.rest = iter.collect();
                 break;
             }
-            "--json" | "--no-input" => {}
+            "--json" => opts.format = OutputFormat::Json,
+            "--no-input" => {}
             "--dry-run" => opts.dry = true,
             "--yes" => opts.yes = true,
             "--help" | "-h" => opts.help = true,
             "--describe" => opts.describe = true,
+            "--verbose" | "-v" => opts.verbose = true,
+            "--quiet" | "-q" => opts.quiet = true,
             "--version" | "-V" => cmd.push("version".into()),
             "--full" => opts.full = true,
             "--fields" => opts.fields = Some(value()?),
@@ -367,6 +374,14 @@ fn descriptor(op: &Value) -> Value {
     let destructive = op["destructive"] == true;
     let cmd = string(&op["command"]);
     let read_only = is_read_only(op);
+    let example = if op["input_schema"]["required"]
+        .as_array()
+        .is_some_and(|r| !r.is_empty())
+    {
+        format!("{NAME} {cmd} --params '{{...}}' --dry-run --json")
+    } else {
+        format!("{NAME} {cmd} --dry-run --json")
+    };
     json!({
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "standard": "agent-first-cli-2026",
@@ -393,7 +408,11 @@ fn descriptor(op: &Value) -> Value {
             "5": "transient error",
             "6": "not found",
         },
-        "next_actions": [format!("{NAME} {cmd} --dry-run")],
+        "input_examples": [example],
+        "next_actions": [
+            format!("{NAME} {cmd} --dry-run"),
+            format!("{NAME} {cmd} --help"),
+        ],
     })
 }
 
@@ -479,7 +498,7 @@ fn execute(cmd: &str, opts: &mut Options) -> Result<Option<Value>> {
             }
         }
         println!(
-            "Options: --json --describe --params JSON --stdin --dry-run --yes --fields a,b --format json|ndjson --page-size N --limit N --offset N --search TEXT --items-path /ptr --result-file PATH --max-bytes N --full"
+            "Options: --json --describe --params JSON --stdin --dry-run --yes --fields a,b --format json|ndjson --page-size N --limit N --offset N --search TEXT --items-path /ptr --result-file PATH --max-bytes N --full --verbose --quiet"
         );
         return Ok(None);
     }
@@ -515,6 +534,9 @@ fn execute(cmd: &str, opts: &mut Options) -> Result<Option<Value>> {
     let may_write = !is_read_only(op);
     if may_write && !opts.full && opts.bytes.is_some_and(|b| b < 64) {
         return Err(budget_error(64));
+    }
+    if opts.verbose && !opts.quiet {
+        eprintln!("[{NAME}] executing '{path}'");
     }
     let manifest: Value =
         serde_json::from_str(super::MANIFEST).map_err(|_| failure("invalid embedded manifest"))?;
@@ -901,6 +923,7 @@ mod tests {
     #[test]
     fn every_command_has_a_valid_contract() {
         let data = catalog().unwrap();
+        assert_eq!(data["generator_version"], GENERATOR_VERSION);
         let ops = data["commands"].as_array().unwrap();
         assert!(!ops.is_empty());
         for op in ops {
@@ -912,6 +935,9 @@ mod tests {
             assert!(desc["annotations"].is_object());
             assert!(desc["exit_codes"].is_object());
             assert!(desc["output_schema"].is_object());
+            assert!(desc["input_examples"]
+                .as_array()
+                .is_some_and(|examples| !examples.is_empty()));
             let mut opts = Options::default();
             opts.flags.insert("unknown!flag".into(), "x".into());
             assert!(input(op, &opts).is_err());
@@ -1035,5 +1061,17 @@ mod tests {
         .unwrap();
         let empty = execute(&cmd, &mut opts).unwrap().unwrap();
         assert_eq!(empty, json!([]));
+
+        let (_, opts) = parse(vec![
+            "schema".into(),
+            "--format".into(),
+            "ndjson".into(),
+            "--json".into(),
+            "--verbose".into(),
+            "--quiet".into(),
+        ])
+        .unwrap();
+        assert!(opts.format == OutputFormat::Json);
+        assert!(opts.verbose && opts.quiet);
     }
 }

@@ -284,9 +284,7 @@ pub fn parse_blocks(text: &str) -> Vec<Block> {
             }
             i = (i + 1).min(lines.len());
             kind = "formula";
-        } else if i + 1 < lines.len()
-            && line.contains('|')
-            && p.table_delim.is_match(lines[i + 1])
+        } else if i + 1 < lines.len() && line.contains('|') && p.table_delim.is_match(lines[i + 1])
         {
             kind = "table";
             i += 2;
@@ -440,9 +438,7 @@ pub fn build_inventory(text: &str) -> DocumentInventory {
         };
         protected_words += b_protected;
 
-        let entry = page_map
-            .entry(b.page_start)
-            .or_insert((Vec::new(), 0, 0));
+        let entry = page_map.entry(b.page_start).or_insert((Vec::new(), 0, 0));
         if b.kind != "spacing" {
             entry.0.push(b.id.clone());
         }
@@ -452,12 +448,14 @@ pub fn build_inventory(text: &str) -> DocumentInventory {
 
     let pages: Vec<PageSummary> = page_map
         .into_iter()
-        .map(|(page, (block_ids, word_count, compressible_words))| PageSummary {
-            page,
-            block_ids,
-            word_count,
-            compressible_words,
-        })
+        .map(
+            |(page, (block_ids, word_count, compressible_words))| PageSummary {
+                page,
+                block_ids,
+                word_count,
+                compressible_words,
+            },
+        )
         .collect();
 
     DocumentInventory {

@@ -1,5 +1,5 @@
-use docpress_core::{chunk, edits, extract, model, parser, render, review};
 use clap::{Parser, Subcommand};
+use docpress_core::{chunk, edits, extract, model, parser, render, review};
 use model::{DocPressError, EditPlan, GlossaryEntry, HighlightKeepSpec, StyleManifest};
 use review::ReviewDocument;
 use std::collections::BTreeSet;
@@ -40,9 +40,7 @@ enum Commands {
         dpi: u32,
     },
     /// Parse canonical Markdown into blocks, page map, protected spans, and caution spans
-    Inspect {
-        source: PathBuf,
-    },
+    Inspect { source: PathBuf },
     /// Read a page, page range, block, or next uncompressed chunk with sliding context & glossary
     Chunk {
         source: PathBuf,
@@ -219,7 +217,10 @@ fn run() -> Result<serde_json::Value, DocPressError> {
             let specs: Vec<HighlightKeepSpec> = serde_json::from_str(&raw)?;
             let plan = edits::compile_highlights(&src_text, &specs)?;
             if let Some(out_path) = output_plan {
-                fs::write(&out_path, format!("{}\n", serde_json::to_string_pretty(&plan)?))?;
+                fs::write(
+                    &out_path,
+                    format!("{}\n", serde_json::to_string_pretty(&plan)?),
+                )?;
             }
             Ok(serde_json::to_value(plan)?)
         }
@@ -250,7 +251,10 @@ fn run() -> Result<serde_json::Value, DocPressError> {
             let (_, report) = edits::apply_plan(&src_text, &edit_plan)?;
             let tmpl = review::generate_review_template(&report);
             if let Some(out_path) = output {
-                fs::write(&out_path, format!("{}\n", serde_json::to_string_pretty(&tmpl)?))?;
+                fs::write(
+                    &out_path,
+                    format!("{}\n", serde_json::to_string_pretty(&tmpl)?),
+                )?;
             }
             Ok(serde_json::to_value(tmpl)?)
         }
@@ -348,9 +352,18 @@ mod tests {
         assert_eq!(inv.page_count, 1);
         let prose = inv.blocks.iter().find(|b| b.kind == "prose").unwrap();
         assert!(!prose.protected);
-        assert!(prose.hard_protected_spans.iter().any(|s| s.kind == "citation"));
-        assert!(prose.hard_protected_spans.iter().any(|s| s.kind == "number"));
-        assert!(prose.caution_spans.iter().any(|s| s.text.as_deref() == Some("nunca")));
+        assert!(prose
+            .hard_protected_spans
+            .iter()
+            .any(|s| s.kind == "citation"));
+        assert!(prose
+            .hard_protected_spans
+            .iter()
+            .any(|s| s.kind == "number"));
+        assert!(prose
+            .caution_spans
+            .iter()
+            .any(|s| s.text.as_deref() == Some("nunca")));
     }
 
     #[test]

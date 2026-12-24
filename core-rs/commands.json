@@ -1,5 +1,6 @@
 {
   "backend": "native",
+  "generator_version": "0.5.0",
   "commands": [
     {
       "command": "capabilities",

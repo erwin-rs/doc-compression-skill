@@ -105,9 +105,9 @@ def home_faq():
         (t("What is extractive document compression in DocPress?", "¿Qué es la compresión extractiva en DocPress?"),
          t("DocPress shortens documents by deleting exact phrases from the source wording rather than paraphrasing them. Quotes, citations, numbers, equations, code, headings, tables, and references stay locked, and every edit is logged with SHA-256 hashes in a JSON audit file.",
            "DocPress acorta documentos borrando frases exactas del texto original en lugar de parafrasearlos. Las citas, referencias, números, ecuaciones, código, encabezados y tablas quedan protegidos, y cada recorte queda registrado con hashes SHA-256 en un archivo JSON de auditoría.")),
-        (t("How do I install DocPress on Windows, Linux or WSL?", "¿Cómo instalo DocPress en Windows, Linux o WSL?"),
-         t("On Windows x64, download the portable ZIP from the v6.2.1 release, extract it, and run Start DocPress.cmd. The ZIP includes DocPress, Poppler, Pandoc, and Tesseract with no Python, Rust, or Word needed. On Linux and WSL, build the Rust binary with cargo install --locked --path core-rs --bin docpress and link skills/docpress/SKILL.md.",
-           "En Windows x64, descargá el ZIP portátil de v6.2.1, extraelo y abrí Start DocPress.cmd. El ZIP trae DocPress, Poppler, Pandoc y Tesseract sin instalar Python, Rust ni Word. En Linux y WSL, compilá el binario en Rust con cargo install --locked --path core-rs --bin docpress y vinculá skills/docpress/SKILL.md."))
+        (t("How do I install DocPress on Windows, macOS, Linux or WSL?", "¿Cómo instalo DocPress en Windows, macOS, Linux o WSL?"),
+         t("On Windows x64, download the portable ZIP from the v6.2.2 release, extract it, and run Start DocPress.cmd. The ZIP includes DocPress, Poppler, Pandoc, and Tesseract with no Python, Rust, or Word needed. On macOS, Linux and WSL, build the standalone Rust binary with cargo install --locked --path core-rs --bin docpress and link skills/docpress/SKILL.md.",
+           "En Windows x64, descargá el ZIP portátil de v6.2.2, extraelo y abrí Start DocPress.cmd. El ZIP trae DocPress, Poppler, Pandoc y Tesseract sin instalar Python, Rust ni Word. En macOS, Linux y WSL, compilá el binario nativo en Rust con cargo install --locked --path core-rs --bin docpress y vinculá skills/docpress/SKILL.md."))
     ]
 
 
@@ -141,7 +141,7 @@ def install_steps():
 
 
 def install():
-    return f"""<section class="intro"><div><p class="eyebrow">Windows x64 · Linux</p>
+    return f"""<section class="intro"><div><p class="eyebrow">Windows x64 · macOS · Linux</p>
 <h1>{t("Set up DocPress","Instalá DocPress")}</h1><p class="lede">{t("Use an agent with terminal access on your computer. On Windows, you can also try the sample yourself with a double-click.", "Usá un agente con acceso a la terminal de tu computadora. En Windows también podés probar el ejemplo con doble clic.")}</p></div>
 {image("press","",eager=True)}</section>{prompt()}<section class="manual"><h2>{t("Try the Windows sample","Probá el ejemplo en Windows")}</h2>
 <div class="actions">{button()}<a href="{RELEASE}SHA256SUMS.txt">SHA-256</a></div>
@@ -151,8 +151,8 @@ def install():
 <p>{t("The portable download includes DocPress, Poppler, Pandoc and Tesseract with English and Spanish OCR. PDF export uses Microsoft Edge. You don’t need Rust, Python or Word. Windows may warn you about the unsigned download.", "El ZIP portátil incluye DocPress, Poppler, Pandoc y Tesseract con OCR en español e inglés. Para crear PDF usa Microsoft Edge. No necesitás Rust, Python ni Word. Windows puede mostrar un aviso porque el paquete no tiene firma digital.")}</p>
 <h2>{t("Ask for a shorter copy","Pedí una copia más corta")}</h2><p>{t("Put a copy of your document in a new folder your agent can access. Try this request.", "Guardá una copia del documento en una carpeta nueva a la que pueda acceder tu agente. Probá con este pedido.")}</p>
 <pre>{t("Use DocPress on chapter.pdf. Cut repetition, keep every definition and citation, and show me the changes before you export a new PDF.", "Usá DocPress con capitulo.pdf. Sacá las repeticiones, conservá las definiciones y citas, y mostrame los cambios antes de exportar un PDF nuevo.")}</pre>
-<h2>Linux / WSL</h2>
-<p>{t("DocPress 6.2.1 includes all 28 commands in one executable with the Cli-craft 0.4.1 agent contract. Keep your projects when updating the executable and skill. If DocPress reports OUTPUT_AFTER_SUCCESS, inspect the project before repeating a command. The guide lists the optional tools for PDF and OCR.", "DocPress 6.2.1 incluye los 28 comandos en un solo ejecutable con el contrato Cli-craft 0.4.1 para agentes. Conservá tus proyectos al actualizar el ejecutable y la skill. Si recibís OUTPUT_AFTER_SUCCESS, revisá el proyecto antes de repetir el comando. La guía detalla los programas opcionales para PDF y OCR.")}</p>
+<h2>macOS, Linux &amp; WSL</h2>
+<p>{t("DocPress 6.2.2 includes all 28 commands in one standalone native executable with the Cli-craft 0.5.0 agent contract across Windows, macOS, Linux and WSL. Keep your projects when updating the executable and skill. If DocPress reports OUTPUT_AFTER_SUCCESS, inspect the project before repeating a command. The guide lists the optional tools for PDF and OCR.", "DocPress 6.2.2 incluye los 28 comandos en un solo ejecutable nativo con el contrato Cli-craft 0.5.0 para agentes en Windows, macOS, Linux y WSL. Conservá tus proyectos al actualizar el ejecutable y la skill. Si recibís OUTPUT_AFTER_SUCCESS, revisá el proyecto antes de repetir el comando. La guía detalla los programas opcionales para PDF y OCR.")}</p>
 <a href="{BASE}{t('get-started.md','get-started.es.md')}">{t("Read the full installation guide","Leer la guía completa")} →</a></section>"""
 
 
@@ -198,14 +198,14 @@ def commands():
             params.append(f'<code>--{flag}{"*" if param.get("required") else ""} ({value})</code>')
         rows.append(f"""<article id="{name}" class="command"><h2><a href="#{name}">{name}</a></h2>
 <div><p>{t(spec["summary"],ES[name])}</p>{" · ".join(params)}</div></article>""")
-    return f"""<section class="reference"><p class="eyebrow">DocPress 6.2.1 · Cli-craft 0.4.1</p>
+    return f"""<section class="reference"><p class="eyebrow">DocPress 6.2.2 · Cli-craft 0.5.0</p>
 <h1>{t("Command reference","Referencia de comandos")}</h1>
-<p class="lede">{t("Run the same commands on Windows, Linux and WSL. An asterisk marks required inputs.", "Usá los mismos comandos en Windows, Linux y WSL. El asterisco indica parámetros obligatorios.")}</p>
+<p class="lede">{t("Run the same commands on Windows, macOS, Linux and WSL. An asterisk marks required inputs.", "Usá los mismos comandos en Windows, macOS, Linux y WSL. El asterisco indica parámetros obligatorios.")}</p>
 <pre>docpress schema --fields command --limit 20 --max-bytes 2048
 docpress schema init
 docpress capabilities
 docpress init --source chapter.md --dry-run</pre>
-<p>{t("Pass JSON with --stdin or --params, bound output with --format json|ndjson, --fields, --items-path, --result-file and strict --max-bytes. On Windows use the commands in the portable ZIP guide.", "Pasá JSON con --stdin o --params, y acotá la salida con --format json|ndjson, --fields, --items-path, --result-file y --max-bytes estricto. En Windows usá los comandos de la guía del ZIP portátil.")} <a href="{prefix}install/">{t("Installation","Instalación")}</a></p>
+<p>{t("Pass JSON with --stdin or --params, bound output with --format json|ndjson, --fields, --items-path, --result-file, --verbose/--quiet and strict --max-bytes. On Windows use the commands in the portable ZIP guide.", "Pasá JSON con --stdin o --params, y acotá la salida con --format json|ndjson, --fields, --items-path, --result-file, --verbose/--quiet y --max-bytes estricto. En Windows usá los comandos de la guía del ZIP portátil.")} <a href="{prefix}install/">{t("Installation","Instalación")}</a></p>
 <div class="files"><a href="{BASE}docpress.json">docpress.json</a><a href="{BASE}SKILL.md">SKILL.md</a></div><br>
 <label hidden>{t("Filter commands","Filtrar comandos")}<input type="search" id="filter" placeholder="export-pdf"></label>
 <p hidden id="empty" role="status">{t("No matches. Try another command or parameter.","Sin resultados. Probá con otro comando o parámetro.")}</p>
@@ -221,7 +221,7 @@ def feature_list():
         "Protected spans and caution-span checks for quotes, citations, numbers, code and tables",
         "Optional Tesseract OCR for scanned PDFs (English and Spanish bundled on Windows x64)",
         "Portable Windows x64 ZIP with DocPress, Poppler, Pandoc and Tesseract",
-        "Cli-craft 0.4.1 agent contract: RFC 9457 JSON errors with semantic exit codes (0-6), NDJSON, --items-path, --result-file and strict --max-bytes budgets",
+        "Cli-craft 0.5.0 agent contract: RFC 9457 JSON errors with semantic exit codes (0-6), NDJSON, --items-path, --result-file, --verbose/--quiet, input_examples and strict --max-bytes budgets",
         "Runs locally with no API key required"
     ], [
         "Compresión extractiva de documentos sin parafrasear ni reescribir",
@@ -231,7 +231,7 @@ def feature_list():
         "Protección de fragmentos y verificación de citas, definiciones, números, código y tablas",
         "OCR opcional con Tesseract para PDF escaneados (español e inglés incluidos en Windows x64)",
         "ZIP portátil para Windows x64 con DocPress, Poppler, Pandoc y Tesseract",
-        "Contrato Cli-craft 0.4.1 para agentes: errores RFC 9457 JSON con códigos semánticos (0-6), NDJSON, --items-path, --result-file y presupuesto estricto --max-bytes",
+        "Contrato Cli-craft 0.5.0 para agentes: errores RFC 9457 JSON con códigos semánticos (0-6), NDJSON, --items-path, --result-file, --verbose/--quiet, input_examples y presupuesto estricto --max-bytes",
         "Ejecución local sin clave de API"
     ])
 
@@ -263,8 +263,8 @@ def page(path, name, title, desc, body):
     nav = "".join(f'<a href="{prefix}{p}" {current if p == path else ""}>{label}</a>' for p,label in zip(PAGES[1:],names[1:]))
     links = "".join(f'<a lang="{l}" href="{BASE}{sub}{path}" {current if lang==l else ""}>{l.upper()}</a>' for l,sub in [('en',''),('es','es/')])
     og_image = f"{URL}assets/share-{lang}.jpg"
-    og_alt = t("DocPress 6.2.1: extractive document compression CLI and agent skill",
-               "DocPress 6.2.1: CLI y skill de compresión extractiva de documentos")
+    og_alt = t("DocPress 6.2.2: extractive document compression CLI and agent skill",
+               "DocPress 6.2.2: CLI y skill de compresión extractiva de documentos")
     graph = [
         {"@type": "TechArticle" if path else "WebPage",
          "@id": url + "#webpage",
@@ -297,9 +297,9 @@ def page(path, name, title, desc, body):
          "@id": URL + "#app",
          "name": "DocPress",
          "alternateName": "docpress",
-         "softwareVersion": "6.2.1",
+         "softwareVersion": "6.2.2",
          "applicationCategory": "UtilitiesApplication",
-         "operatingSystem": ["Windows x64", "Linux", "WSL"],
+         "operatingSystem": ["Windows x64", "macOS", "Linux", "WSL"],
          "url": URL,
          "downloadUrl": ZIP,
          "license": REPO + "/blob/master/LICENSE",
@@ -312,7 +312,7 @@ def page(path, name, title, desc, body):
          "name": "DocPress",
          "codeRepository": REPO,
          "programmingLanguage": "Rust",
-         "version": "6.2.1",
+         "version": "6.2.2",
          "license": REPO + "/blob/master/LICENSE",
          "author": {"@id": URL + "#author"},
          "targetProduct": {"@id": URL + "#app"}}
@@ -398,7 +398,7 @@ def page(path, name, title, desc, body):
 <script defer src="{ASSETS}vendor/hyper-motion.js" data-theme="docpress"></script></head>
 <body><div class="wrap"><header>{brand_header}<div class="nav"><nav>{nav}</nav><div class="langs">{links}</div>
 <a class="github" aria-label="GitHub" href="{REPO}"><span>GitHub</span>{GITHUB}</a></div></header>
-<main>{body}</main><footer>{brand_footer}<a href="{REPO}">GitHub</a><a href="{REPO}/releases/latest">v6.2.1</a>
+<main>{body}</main><footer>{brand_footer}<a href="{REPO}">GitHub</a><a href="{REPO}/releases/latest">v6.2.2</a>
 <a href="{BASE}SKILL.md">SKILL.md</a><a href="{BASE}llms.txt">llms.txt</a><a href="{REPO}/blob/master/LICENSE">MIT</a></footer></div></body></html>""",encoding="utf-8")
 
 
@@ -409,7 +409,7 @@ for lang in ["en", "es"]:
     metadata = [
         (t("DocPress | Shorten PDFs and Word documents with an AI agent","DocPress | Acortá documentos PDF y Word con tu agente de IA"),
          t("Use DocPress to remove repeated passages, compare edits and export a shorter PDF, DOCX or Markdown file. Download the Windows x64 ZIP.", "Usá DocPress para eliminar repeticiones, comparar cambios y exportar una versión breve en PDF, DOCX o Markdown. Descargá el ZIP para Windows x64.")),
-        (t("Install DocPress on Windows x64 or Linux | Agent setup","Instalá DocPress en Windows x64 o Linux | Guía para agentes"),
+        (t("Install DocPress on Windows x64, macOS or Linux | Agent setup","Instalá DocPress en Windows x64, macOS o Linux | Guía para agentes"),
          t("Copy the DocPress agent setup prompt or download the portable Windows ZIP. Run the included demo without installing Python, Rust or Microsoft Word.", "Copiá el prompt para instalar DocPress con tu agente o descargá el ZIP portátil de Windows. Probá el ejemplo sin instalar Python, Rust ni Word.")),
         (t("DocPress example | Review an extractive edit from 14 to 9 words","Ejemplo de DocPress | Revisá una edición de 14 a 9 palabras"),
          t("Reproduce one DocPress edit with the source, plan and review files. Check that the shortened sentence preserves the number of maps and their date.", "Reproducí una edición con el original, el plan y la revisión. Comprobá que el texto breve conserva la cantidad de mapas y la fecha.")),

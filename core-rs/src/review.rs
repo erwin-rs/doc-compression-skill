@@ -190,7 +190,8 @@ pub fn validate_review(
         let btext = block_map.get(&entry.block_id).ok_or_else(|| {
             DocPressError::Validation(format!("Unknown block {} in review.", entry.block_id))
         })?;
-        if entry.source_evidence.trim().is_empty() || !btext.contains(entry.source_evidence.as_str())
+        if entry.source_evidence.trim().is_empty()
+            || !btext.contains(entry.source_evidence.as_str())
         {
             return Err(DocPressError::Validation(format!(
                 "source_evidence in {} must quote the original source block verbatim.",
@@ -228,12 +229,14 @@ pub fn validate_review(
         }
         if q.source_evidence.trim().is_empty() || !source.contains(q.source_evidence.as_str()) {
             return Err(DocPressError::Validation(
-                "Comprehension source_evidence must quote the original source verbatim.".to_string(),
+                "Comprehension source_evidence must quote the original source verbatim."
+                    .to_string(),
             ));
         }
         if q.output_evidence.trim().is_empty() || !output.contains(q.output_evidence.as_str()) {
             return Err(DocPressError::Validation(
-                "Comprehension output_evidence must quote the compressed output verbatim.".to_string(),
+                "Comprehension output_evidence must quote the compressed output verbatim."
+                    .to_string(),
             ));
         }
         if !q.equivalent {

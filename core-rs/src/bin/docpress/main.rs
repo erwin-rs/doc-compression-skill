@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use std::path::Path;
 
 const MANIFEST: &str = include_str!("../../../docpress.json");
-pub(crate) const VERSION: &str = "6.2.1";
+pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 // Keep the executable's flags and the Cli-craft contract in one place.
 fn command(manifest: &Value) -> Command {

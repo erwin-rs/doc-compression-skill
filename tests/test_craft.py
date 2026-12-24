@@ -200,11 +200,18 @@ class Craft(unittest.TestCase):
             ["export-pdf", "export-docx"],
         )
 
-    def test_cli_craft_041_version_and_preflight(self):
+    def test_cli_craft_050_version_and_preflight(self):
         for name in ("docpress", "docpress-cli"):
             version = self.invoke(name, "version")
-            self.assertEqual(version["version"], "6.2.1")
-            self.assertEqual(version["generator_version"], "0.4.1")
+            self.assertEqual(version["version"], "6.2.2")
+            self.assertEqual(version["generator_version"], "0.5.0")
+        init_schema = self.invoke("docpress", "schema", "init")
+        self.assertTrue(init_schema["input_examples"])
+        self.assertTrue(
+            self.invoke(
+                "docpress", "capabilities", "--dry-run", "--verbose", "--quiet", "--format", "ndjson", "--json"
+            )["dry_run"]
+        )
         for flag, value, code in (
             ("--max-bytes", "10", "OUTPUT_BUDGET_TOO_SMALL"),
             ("--max-bytes", "63", "OUTPUT_BUDGET_TOO_SMALL"),

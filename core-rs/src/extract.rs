@@ -39,7 +39,9 @@ pub fn which_bin(name: &str) -> Option<PathBuf> {
             for base in ["ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"] {
                 if let Some(dir) = std::env::var_os(base) {
                     let edge = PathBuf::from(dir).join("Microsoft/Edge/Application/msedge.exe");
-                    if edge.is_file() { return Some(edge); }
+                    if edge.is_file() {
+                        return Some(edge);
+                    }
                 }
             }
         }
@@ -49,8 +51,15 @@ pub fn which_bin(name: &str) -> Option<PathBuf> {
             _ => "poppler/Library/bin",
         };
         let file = format!("{name}.exe");
-        let bundled = std::env::current_exe().ok()?.parent()?.join("tools").join(folder).join(&file);
-        if bundled.is_file() { return Some(bundled); }
+        let bundled = std::env::current_exe()
+            .ok()?
+            .parent()?
+            .join("tools")
+            .join(folder)
+            .join(&file);
+        if bundled.is_file() {
+            return Some(bundled);
+        }
         file
     };
     let path_var = std::env::var_os("PATH")?;
@@ -58,6 +67,22 @@ pub fn which_bin(name: &str) -> Option<PathBuf> {
         let candidate = dir.join(&name);
         if candidate.is_file() {
             return Some(candidate);
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let mac_app = match name {
+            "google-chrome" => Some("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
+            "msedge" => Some("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"),
+            "chromium" => Some("/Applications/Chromium.app/Contents/MacOS/Chromium"),
+            "libreoffice" => Some("/Applications/LibreOffice.app/Contents/MacOS/soffice"),
+            _ => None,
+        };
+        if let Some(app_path) = mac_app {
+            let candidate = PathBuf::from(app_path);
+            if candidate.is_file() {
+                return Some(candidate);
+            }
         }
     }
     None
@@ -161,11 +186,29 @@ pub fn normalize_font_family(raw: &str) -> (String, bool, bool) {
         .to_string();
 
     let stack = if lower.contains("times") {
-        format!("\"{}\", \"Liberation Serif\", \"DejaVu Serif\", Times, serif", base)
-    } else if lower.contains("georgia") || lower.contains("garamond") || lower.contains("palatino") || lower.contains("cambria") || lower.contains("serif") {
+        format!(
+            "\"{}\", \"Liberation Serif\", \"DejaVu Serif\", Times, serif",
+            base
+        )
+    } else if lower.contains("georgia")
+        || lower.contains("garamond")
+        || lower.contains("palatino")
+        || lower.contains("cambria")
+        || lower.contains("serif")
+    {
         format!("\"{}\", \"DejaVu Serif\", Georgia, serif", base)
-    } else if lower.contains("arial") || lower.contains("helvetica") || lower.contains("calibri") || lower.contains("lato") || lower.contains("inter") || lower.contains("roboto") || lower.contains("sans") {
-        format!("\"{}\", \"Liberation Sans\", \"DejaVu Sans\", Arial, sans-serif", base)
+    } else if lower.contains("arial")
+        || lower.contains("helvetica")
+        || lower.contains("calibri")
+        || lower.contains("lato")
+        || lower.contains("inter")
+        || lower.contains("roboto")
+        || lower.contains("sans")
+    {
+        format!(
+            "\"{}\", \"Liberation Sans\", \"DejaVu Sans\", Arial, sans-serif",
+            base
+        )
     } else if lower.contains("mono") || lower.contains("courier") || lower.contains("consolas") {
         format!("\"{}\", \"DejaVu Sans Mono\", monospace", base)
     } else if base.is_empty() {
@@ -181,11 +224,14 @@ fn run_cmd_stdout(bin: &str, args: &[String]) -> Result<String, DocPressError> {
     let mut cmd = Command::new(&exe);
     if bin == "tesseract" {
         let data = exe.with_file_name("tessdata");
-        if data.is_dir() { cmd.env("TESSDATA_PREFIX", data); }
+        if data.is_dir() {
+            cmd.env("TESSDATA_PREFIX", data);
+        }
     }
-    let output = cmd.args(args).output().map_err(|e| {
-        DocPressError::Extraction(format!("Failed to execute {}: {}", bin, e))
-    })?;
+    let output = cmd
+        .args(args)
+        .output()
+        .map_err(|e| DocPressError::Extraction(format!("Failed to execute {}: {}", bin, e)))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(DocPressError::Extraction(format!(
@@ -435,7 +481,9 @@ fn extract_pdf(
     let page_count: usize = pages_re
         .captures(&pdfinfo_out)
         .and_then(|c| c[1].parse().ok())
-        .ok_or_else(|| DocPressError::Extraction("pdfinfo did not report page count".to_string()))?;
+        .ok_or_else(|| {
+            DocPressError::Extraction("pdfinfo did not report page count".to_string())
+        })?;
     if page_count == 0 || page_count > opts.max_pages {
         return Err(DocPressError::Extraction(format!(
             "PDF page count {} out of allowed bounds 1..={}",
@@ -628,7 +676,8 @@ fn extract_pdf(
         .filter(|(_, count)| *count >= 3)
         .map(|(text, _)| text)
         .collect();
-    let bare_page_num_re = Regex::new(r"^(?:pág\.?\s*|page\s*)?\d{1,4}(?:\s*/\s*\d{1,4})?$").unwrap();
+    let bare_page_num_re =
+        Regex::new(r"^(?:pág\.?\s*|page\s*)?\d{1,4}(?:\s*/\s*\d{1,4})?$").unwrap();
 
     fs::create_dir_all(assets_dir)?;
     manifest.assets_dir = Some(assets_dir.canonicalize()?.to_string_lossy().to_string());
@@ -711,7 +760,8 @@ fn extract_pdf(
                                 .extension()
                                 .and_then(|e| e.to_str())
                                 .unwrap_or("png");
-                            let fname = format!("page-{:03}-img-{:02}.{}", page_num, img_counter, ext);
+                            let fname =
+                                format!("page-{:03}-img-{:02}.{}", page_num, img_counter, ext);
                             let dest = assets_dir.join(&fname);
                             let _ = fs::copy(&resolved_src, &dest);
                             let rel_path = format!("assets/{}", fname);
@@ -747,9 +797,19 @@ fn extract_pdf(
                         }
 
                         if is_heading {
-                            if !prev_is_heading || prev_top.map(|pt| (run.top - pt).abs() > prev_height * 1.8).unwrap_or(true) {
+                            if !prev_is_heading
+                                || prev_top
+                                    .map(|pt| (run.top - pt).abs() > prev_height * 1.8)
+                                    .unwrap_or(true)
+                            {
                                 flush_para(&mut cur_para, &mut page_lines_md);
-                                let hashes = if is_h1 { "#" } else if is_h2 { "##" } else { "###" };
+                                let hashes = if is_h1 {
+                                    "#"
+                                } else if is_h2 {
+                                    "##"
+                                } else {
+                                    "###"
+                                };
                                 cur_para.push_str(hashes);
                                 cur_para.push(' ');
                                 cur_para.push_str(txt);
@@ -765,7 +825,9 @@ fn extract_pdf(
                                 flush_para(&mut cur_para, &mut page_lines_md);
                                 prev_is_heading = false;
                             }
-                            let same_line = prev_top.map(|pt| (run.top - pt).abs() < 4.5).unwrap_or(false);
+                            let same_line = prev_top
+                                .map(|pt| (run.top - pt).abs() < 4.5)
+                                .unwrap_or(false);
                             let big_gap = prev_top
                                 .map(|pt| (run.top - pt) > prev_height * 1.58)
                                 .unwrap_or(false);
@@ -777,7 +839,10 @@ fn extract_pdf(
                                 flush_para(&mut cur_para, &mut page_lines_md);
                             }
                             if !cur_para.is_empty() {
-                                if !same_line && cur_para.ends_with('-') && !cur_para.ends_with(" -") {
+                                if !same_line
+                                    && cur_para.ends_with('-')
+                                    && !cur_para.ends_with(" -")
+                                {
                                     // De-hyphenate wrapped word cleanly
                                     cur_para.pop();
                                 } else {
@@ -830,24 +895,31 @@ fn extract_pdf(
         }
 
         // Optional OCR fallback for scanned pages
-        if suspicious && opts.ocr && which_bin("pdftoppm").is_some() && which_bin("tesseract").is_some() {
+        if suspicious
+            && opts.ocr
+            && which_bin("pdftoppm").is_some()
+            && which_bin("tesseract").is_some()
+        {
             let img_prefix = tmp_dir.join(format!("ocr-p{}", page_num));
-            let ppm_ok = Command::new(which_bin("pdftoppm").ok_or_else(|| DocPressError::Extraction("Missing pdftoppm".into()))?)
-                .args([
-                    "-f",
-                    &page_num.to_string(),
-                    "-l",
-                    &page_num.to_string(),
-                    "-singlefile",
-                    "-r",
-                    &opts.dpi.to_string(),
-                    "-png",
-                    source.to_string_lossy().as_ref(),
-                    img_prefix.to_string_lossy().as_ref(),
-                ])
-                .status()
-                .map(|s| s.success())
-                .unwrap_or(false);
+            let ppm_ok = Command::new(
+                which_bin("pdftoppm")
+                    .ok_or_else(|| DocPressError::Extraction("Missing pdftoppm".into()))?,
+            )
+            .args([
+                "-f",
+                &page_num.to_string(),
+                "-l",
+                &page_num.to_string(),
+                "-singlefile",
+                "-r",
+                &opts.dpi.to_string(),
+                "-png",
+                source.to_string_lossy().as_ref(),
+                img_prefix.to_string_lossy().as_ref(),
+            ])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
             if ppm_ok {
                 let png_path = format!("{}.png", img_prefix.to_string_lossy());
                 if let Ok(ocr_text) = run_cmd_stdout(
@@ -1015,7 +1087,8 @@ fn extract_docx(
                     for attr in e.attributes().flatten() {
                         if attr.key.local_name().as_ref() == b"val" {
                             let val = attr.unescape_value().unwrap_or_default().to_lowercase();
-                            if val.contains("heading1") || val.contains("titulo1") || val == "title" {
+                            if val.contains("heading1") || val.contains("titulo1") || val == "title"
+                            {
                                 cur_heading_level = 1;
                             } else if val.contains("heading2") || val.contains("titulo2") {
                                 cur_heading_level = 2;

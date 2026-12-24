@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.2.2
+
+- Upgraded the standalone `docpress` CLI contract to **Cli-craft 0.5.0** (`generator_version: "0.5.0"`, Gold 8/8):
+  - Added `-v`/`--verbose` and `-q`/`--quiet` global flags (diagnostic output strictly on `stderr`), enforced `--json` precedence over `--format`, and added `input_examples` to runtime `schema <command>` descriptors.
+  - Aligned `core-rs/Cargo.toml`, `core-rs/Cargo.lock`, `core-rs/commands.json`, and `docpress` binary version metadata to `6.2.2`.
+- Added macOS `.app` fallback discovery for Google Chrome, Microsoft Edge, Chromium, and LibreOffice alongside Windows x64, Linux, and WSL.
+- Refreshed documentation, Agent Skill (`SKILL.md`), `llms.txt`, setup guides, and the bilingual GitHub Pages website for DocPress 6.2.2, Cli-craft 0.5.0, and Windows/macOS/Linux usage.
+
 ## 6.2.1
 
 - Adopted Cli-craft 0.4.1 output checks. Writes and file receipts need at least 64 bytes when a limit is set. Reads still accept 19 bytes. DocPress rejects empty field selectors and malformed pointer prefixes before writing.

@@ -92,7 +92,8 @@ fn render_inline(text: &str, assets_root: Option<&Path>) -> String {
     let bold_re = BOLD_RE.get_or_init(|| Regex::new(r"\*\*([^*\n]+)\*\*").unwrap());
     let italic_re = ITALIC_RE.get_or_init(|| Regex::new(r"(?m)(?:^|[^*])\*([^*\n]+)\*").unwrap());
     let code_re = CODE_RE.get_or_init(|| Regex::new(r"`([^`\n]+)`").unwrap());
-    let link_re = LINK_RE.get_or_init(|| Regex::new(r"\[([^\]]+)\]\((https?://[^)\s]+)\)").unwrap());
+    let link_re =
+        LINK_RE.get_or_init(|| Regex::new(r"\[([^\]]+)\]\((https?://[^)\s]+)\)").unwrap());
 
     // Handle standalone or inline image
     if let Some(cap) = img_re.captures(text.trim()) {
@@ -105,14 +106,15 @@ fn render_inline(text: &str, assets_root: Option<&Path>) -> String {
                     uri, alt, alt
                 );
             }
-            return format!("<figure class=\"dp-figure\"><figcaption>[Imagen: {}]</figcaption></figure>", alt);
+            return format!(
+                "<figure class=\"dp-figure\"><figcaption>[Imagen: {}]</figcaption></figure>",
+                alt
+            );
         }
     }
 
     let mut escaped = html_escape(text);
-    escaped = code_re
-        .replace_all(&escaped, "<code>$1</code>")
-        .to_string();
+    escaped = code_re.replace_all(&escaped, "<code>$1</code>").to_string();
     escaped = bold_re
         .replace_all(&escaped, "<strong>$1</strong>")
         .to_string();
@@ -134,7 +136,8 @@ fn markdown_to_body_html(markdown: &str, assets_root: Option<&Path>) -> String {
     let fence_re = Regex::new(r"^ {0,3}(`{3,}|~{3,})").unwrap();
     let list_ul_re = Regex::new(r"^\s*[-+*]\s+(.+)$").unwrap();
     let list_ol_re = Regex::new(r"^\s*(\d+[.)])\s+(.+)$").unwrap();
-    let table_delim_re = Regex::new(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$").unwrap();
+    let table_delim_re =
+        Regex::new(r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$").unwrap();
     let img_only_re = Regex::new(r"^!\[([^\]]*)\]\(([^)\s]+)\)$").unwrap();
 
     while i < lines.len() {
@@ -175,7 +178,10 @@ fn markdown_to_body_html(markdown: &str, assets_root: Option<&Path>) -> String {
             }
             i += 1;
             let inner_html = markdown_to_body_html(&inner.join("\n"), assets_root);
-            out.push_str(&format!("<aside class=\"dp-callout\">{}</aside>\n", inner_html));
+            out.push_str(&format!(
+                "<aside class=\"dp-callout\">{}</aside>\n",
+                inner_html
+            ));
             continue;
         }
         if let Some(cap) = fence_re.captures(line) {
@@ -303,18 +309,22 @@ fn markdown_to_body_html(markdown: &str, assets_root: Option<&Path>) -> String {
 
 fn build_css(style: &str, manifest: &StyleManifest, mode: &str) -> String {
     let base_extra = match mode {
-        "highlighted" => r#"
+        "highlighted" => {
+            r#"
 .dp-keep { background: #fff3a1; padding: 0 1px; border-radius: 2px; }
 .dp-del { color: #8c8c8c; text-decoration: line-through; font-size: 0.94em; }
 .dp-glue { background: #dff4e3; border-bottom: 1px dashed #2d7a46; padding: 0 2px; border-radius: 2px; }
 .dp-legend { font-family: "DejaVu Sans", sans-serif; font-size: 8.5pt; color: #444; border: 1px solid #d5d5d5; background: #fafafa; padding: 8px 12px; margin-bottom: 16px; border-radius: 4px; }
-"#,
-        "side-by-side" => r#"
+"#
+        }
+        "side-by-side" => {
+            r#"
 .dp-sbs-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .dp-sbs-table th { background: #f2f4f7; font-family: "DejaVu Sans", sans-serif; font-size: 9pt; padding: 6px 8px; border: 1px solid #d0d5dd; text-align: left; }
 .dp-sbs-table td { vertical-align: top; padding: 8px 10px; border: 1px solid #e2e6ec; font-size: 9.5pt; line-height: 1.4; word-wrap: break-word; }
 .dp-meta { font-family: "DejaVu Sans", sans-serif; font-size: 7.5pt; color: #667085; margin-bottom: 4px; }
-"#,
+"#
+        }
         _ => "",
     };
 
@@ -565,14 +575,22 @@ fn build_html_document(
         _ => markdown_to_body_html(compressed_md, assets_root),
     };
     let css = build_css(style, manifest, mode);
-    let title = html_escape(manifest.title.as_deref().unwrap_or("DocPress Study Document"));
+    let title = html_escape(
+        manifest
+            .title
+            .as_deref()
+            .unwrap_or("DocPress Study Document"),
+    );
     format!(
         "<!doctype html>\n<html lang=\"es\">\n<head>\n<meta charset=\"utf-8\" />\n<title>{title}</title>\n<style>\n{css}\n</style>\n</head>\n<body>\n{body}\n</body>\n</html>\n"
     )
 }
 
 fn render_html_to_pdf(html_path: &Path, pdf_out: &Path) -> Result<String, DocPressError> {
-    if let Some(chrome) = which_bin("msedge").or_else(|| which_bin("google-chrome")).or_else(|| which_bin("chromium")) {
+    if let Some(chrome) = which_bin("msedge")
+        .or_else(|| which_bin("google-chrome"))
+        .or_else(|| which_bin("chromium"))
+    {
         let abs_html = html_path.canonicalize()?;
         let abs_pdf = if pdf_out.is_absolute() {
             pdf_out.to_path_buf()
@@ -583,9 +601,17 @@ fn render_html_to_pdf(html_path: &Path, pdf_out: &Path) -> Result<String, DocPre
             fs::create_dir_all(parent)?;
         }
         let profile = tempfile::tempdir()?;
-        let normal = |path: &Path| path.to_string_lossy().trim_start_matches(r"\\?\").to_owned();
-        let file = normal(&abs_html).replace('\\', "/").replace('%', "%25")
-            .replace(' ', "%20").replace('#', "%23").replace('?', "%3F");
+        let normal = |path: &Path| {
+            path.to_string_lossy()
+                .trim_start_matches(r"\\?\")
+                .to_owned()
+        };
+        let file = normal(&abs_html)
+            .replace('\\', "/")
+            .replace('%', "%25")
+            .replace(' ', "%20")
+            .replace('#', "%23")
+            .replace('?', "%3F");
         let status = Command::new(&chrome)
             .args([
                 "--headless=new",
@@ -601,7 +627,10 @@ fn render_html_to_pdf(html_path: &Path, pdf_out: &Path) -> Result<String, DocPre
             .output()
             .map_err(|e| DocPressError::Render(format!("Chrome failed: {}", e)))?;
         if status.status.success() && abs_pdf.is_file() && fs::metadata(&abs_pdf)?.len() > 100 {
-            return Ok(format!("{}-headless", chrome.file_stem().unwrap_or_default().to_string_lossy()));
+            return Ok(format!(
+                "{}-headless",
+                chrome.file_stem().unwrap_or_default().to_string_lossy()
+            ));
         }
     }
 
@@ -639,7 +668,8 @@ fn render_html_to_pdf(html_path: &Path, pdf_out: &Path) -> Result<String, DocPre
     }
 
     Err(DocPressError::Render(
-        "No PDF render engine available (need Edge, google-chrome, chromium, or libreoffice).".to_string(),
+        "No PDF render engine available (need Edge, google-chrome, chromium, or libreoffice)."
+            .to_string(),
     ))
 }
 
@@ -669,12 +699,7 @@ fn verify_pdf(pdf_path: &Path) -> Result<(bool, Option<usize>, Vec<String>), Doc
     let mut verified = true;
     if let Some(pdftotext) = which_bin("pdftotext") {
         if let Ok(out) = Command::new(pdftotext)
-            .args([
-                "-enc",
-                "UTF-8",
-                pdf_path.to_string_lossy().as_ref(),
-                "-",
-            ])
+            .args(["-enc", "UTF-8", pdf_path.to_string_lossy().as_ref(), "-"])
             .output()
         {
             if out.status.success() {
@@ -775,11 +800,19 @@ pub fn render_document(
             if let Some(pandoc) = which_bin("pandoc") {
                 let tmp = tempfile::tempdir()?;
                 let source = tmp.path().join("document.html");
-                fs::write(&source, build_html_document(compressed_md, source_md, plan, manifest, style, mode))?;
-                let result = Command::new(pandoc).args(["--sandbox", "--from=html", "--to=docx", "-o"])
-                    .arg(output_path).arg(source).output()?;
+                fs::write(
+                    &source,
+                    build_html_document(compressed_md, source_md, plan, manifest, style, mode),
+                )?;
+                let result = Command::new(pandoc)
+                    .args(["--sandbox", "--from=html", "--to=docx", "-o"])
+                    .arg(output_path)
+                    .arg(source)
+                    .output()?;
                 if !result.status.success() {
-                    return Err(DocPressError::Render(String::from_utf8_lossy(&result.stderr).into_owned()));
+                    return Err(DocPressError::Render(
+                        String::from_utf8_lossy(&result.stderr).into_owned(),
+                    ));
                 }
                 let mut archive = zip::ZipArchive::new(fs::File::open(output_path)?)
                     .map_err(|e| DocPressError::Render(e.to_string()))?;
@@ -798,10 +831,13 @@ pub fn render_document(
                 });
             }
             let lo = which_bin("libreoffice").ok_or_else(|| {
-                DocPressError::Render("Pandoc or LibreOffice is required to render DOCX.".to_string())
+                DocPressError::Render(
+                    "Pandoc or LibreOffice is required to render DOCX.".to_string(),
+                )
             })?;
             let html = build_html_document(compressed_md, source_md, plan, manifest, style, mode);
-            let tmp_dir = std::env::temp_dir().join(format!("docpress-docx-{}", std::process::id()));
+            let tmp_dir =
+                std::env::temp_dir().join(format!("docpress-docx-{}", std::process::id()));
             let _ = fs::remove_dir_all(&tmp_dir);
             fs::create_dir_all(&tmp_dir)?;
             let tmp_html = tmp_dir.join("document.html");

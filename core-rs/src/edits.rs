@@ -13,7 +13,10 @@ fn punct_ws_regex() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"^[\s,.;:!?—–\-()]*$").unwrap())
 }
 
-fn resolve_edit_anchor(block: &Block, op: &EditOp) -> Result<(usize, usize, String), DocPressError> {
+fn resolve_edit_anchor(
+    block: &Block,
+    op: &EditOp,
+) -> Result<(usize, usize, String), DocPressError> {
     if let (Some(a), Some(z)) = (op.start, op.end) {
         let blen = char_len(&block.text);
         if a >= z || z > blen {
@@ -22,8 +25,9 @@ fn resolve_edit_anchor(block: &Block, op: &EditOp) -> Result<(usize, usize, Stri
                 a, z, block.id, blen
             )));
         }
-        let actual = char_slice(&block.text, a, z)
-            .ok_or_else(|| DocPressError::Validation(format!("Slice out of bounds in {}", block.id)))?;
+        let actual = char_slice(&block.text, a, z).ok_or_else(|| {
+            DocPressError::Validation(format!("Slice out of bounds in {}", block.id))
+        })?;
         if let Some(exp) = &op.expected {
             if exp != actual {
                 return Err(DocPressError::Validation(format!(
@@ -196,7 +200,10 @@ pub fn compile_highlights(
 
     for spec in specs {
         let block = blocks.get(&spec.block_id).ok_or_else(|| {
-            DocPressError::Validation(format!("Unknown block_id in highlight spec: {}", spec.block_id))
+            DocPressError::Validation(format!(
+                "Unknown block_id in highlight spec: {}",
+                spec.block_id
+            ))
         })?;
         if block.protected {
             return Err(DocPressError::Validation(format!(
@@ -210,7 +217,8 @@ pub fn compile_highlights(
                 block.id
             )));
         }
-        if !spec.bridges.is_empty() && spec.bridges.len() != spec.keep_texts.len().saturating_sub(1) {
+        if !spec.bridges.is_empty() && spec.bridges.len() != spec.keep_texts.len().saturating_sub(1)
+        {
             return Err(DocPressError::Validation(format!(
                 "bridges length ({}) must be 0 or keep_texts.len() - 1 ({}) in {}.",
                 spec.bridges.len(),
@@ -251,7 +259,9 @@ pub fn compile_highlights(
 
         // Delete leading gap before first kept span
         if kept_ranges[0].0 > 0 {
-            let gap = char_slice(&block.text, 0, kept_ranges[0].0).unwrap().to_string();
+            let gap = char_slice(&block.text, 0, kept_ranges[0].0)
+                .unwrap()
+                .to_string();
             edits.push(EditOp {
                 block_id: block.id.clone(),
                 start: Some(0),
@@ -274,12 +284,10 @@ pub fn compile_highlights(
             if gap_start >= gap_end {
                 continue;
             }
-            let gap = char_slice(&block.text, gap_start, gap_end).unwrap().to_string();
-            let bridge = spec
-                .bridges
-                .get(idx)
-                .map(|s| s.as_str())
-                .unwrap_or(" ");
+            let gap = char_slice(&block.text, gap_start, gap_end)
+                .unwrap()
+                .to_string();
+            let bridge = spec.bridges.get(idx).map(|s| s.as_str()).unwrap_or(" ");
             let (kind, rep) = if bridge.is_empty() {
                 ("delete".to_string(), String::new())
             } else if punct_ws_regex().is_match(bridge) && punct_ws_regex().is_match(&gap) {
@@ -290,7 +298,9 @@ pub fn compile_highlights(
                 // Even cleaner: if gap contains words and bridge is just " ", delete the words while leaving one space if possible.
                 if bridge == " " && gap.starts_with(' ') && char_len(&gap) > 1 {
                     let sub_start = gap_start + 1;
-                    let sub_gap = char_slice(&block.text, sub_start, gap_end).unwrap().to_string();
+                    let sub_gap = char_slice(&block.text, sub_start, gap_end)
+                        .unwrap()
+                        .to_string();
                     edits.push(EditOp {
                         block_id: block.id.clone(),
                         start: Some(sub_start),
@@ -307,7 +317,9 @@ pub fn compile_highlights(
                     continue;
                 } else if bridge == " " && gap.ends_with(' ') && char_len(&gap) > 1 {
                     let sub_end = gap_end - 1;
-                    let sub_gap = char_slice(&block.text, gap_start, sub_end).unwrap().to_string();
+                    let sub_gap = char_slice(&block.text, gap_start, sub_end)
+                        .unwrap()
+                        .to_string();
                     edits.push(EditOp {
                         block_id: block.id.clone(),
                         start: Some(gap_start),
@@ -388,10 +400,8 @@ pub fn apply_plan(source: &str, plan: &EditPlan) -> Result<(String, ApplyReport)
     }
 
     let parsed_blocks = parse_blocks(source);
-    let block_map: BTreeMap<String, &Block> = parsed_blocks
-        .iter()
-        .map(|b| (b.id.clone(), b))
-        .collect();
+    let block_map: BTreeMap<String, &Block> =
+        parsed_blocks.iter().map(|b| (b.id.clone(), b)).collect();
 
     struct ResolvedChange {
         abs_start: usize,
@@ -655,9 +665,7 @@ pub fn build_block_diffs(source: &str, canonical_plan: &EditPlan) -> Vec<BlockDi
         if matches!(block.kind.as_str(), "spacing" | "page_marker") {
             continue;
         }
-        let mut ops = edits_by_block
-            .remove(block.id.as_str())
-            .unwrap_or_default();
+        let mut ops = edits_by_block.remove(block.id.as_str()).unwrap_or_default();
         ops.sort_by_key(|op| (op.start.unwrap_or(0), op.end.unwrap_or(0)));
 
         if ops.is_empty() {

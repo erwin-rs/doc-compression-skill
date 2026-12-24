@@ -21,11 +21,11 @@ Leave the original untouched. Keep the project, drafts and audit private since t
 can contain removed passages. DocPress runs locally and needs no API key. Your own
 agent's data handling still applies.
 
-Run `docpress --version`. For versions before 6.2.1, tell the user that a standalone
+Run `docpress --version`. For versions before 6.2.2, tell the user that a standalone
 upgrade is available. Keep their workspaces and check for local skill edits.
 Follow the [setup guide](https://erwin-rs.github.io/doc-compression-skill/get-started.md).
 On Windows keep the tools folder next to docpress.exe and use UTF-8 for stdin.
-Linux, WSL and Windows use the same 28 native commands. No generator or
+Windows, macOS, Linux and WSL use the same 28 native commands (Cli-craft 0.5.0). No generator or
 workspace manifest is required. The previous `docpress-cli` name is an alias.
 
 ```sh
@@ -36,7 +36,7 @@ docpress next
 ```
 
 Pass a JSON object via `--params` or `--stdin`. Use `--dry-run` to validate input.
-Use `--fields`, `--format json|ndjson` and `--items-path` to select output.
+Use `--fields`, `--format json|ndjson` and `--items-path` to select output, and `--verbose` or `--quiet` for stderr diagnostics.
 Use a new path for `--result-file`. If you set `--max-bytes`, allow 64 bytes
 for writes or a file receipt and 19 for reads, including the final newline.
 Smaller budgets return `OUTPUT_BUDGET_TOO_SMALL` before writing.

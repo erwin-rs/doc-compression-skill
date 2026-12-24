@@ -9,13 +9,13 @@ comandos y pasale los pasos locales. Una instalación remota no cambia su PC.
 Usá PowerShell sin permisos de administrador. Si el usuario ya extrajo el ZIP,
 asigná su ruta a $dir y saltá al segundo bloque. Si ya hay una instalación,
 comprobá versiones y conservá los archivos del usuario. Para una instalación nueva
-descargá la [versión portátil](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.2.1)
+descargá la [versión portátil](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.2.2)
 y verificá su SHA-256. No instales Rust, Python ni paquetes del sistema.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$dir = Join-Path $env:LOCALAPPDATA 'DocPress\6.2.1'
-$base = 'https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.1'
+$dir = Join-Path $env:LOCALAPPDATA 'DocPress\6.2.2'
+$base = 'https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.2'
 $zip = Join-Path $env:TEMP ("DocPress-" + [guid]::NewGuid() + ".zip")
 if (Test-Path -LiteralPath $dir) { throw "Check the existing installation first" }
 & { $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest "$base/DocPress-Windows-x64.zip" -UseBasicParsing -OutFile $zip }
@@ -58,9 +58,9 @@ del proceso. Informá las rutas y versiones. La exportación PDF usa Microsoft E
 Usá una carpeta nueva para cada documento y seguí
 SKILL.md. No uses la revisión de ejemplo en otro texto. En Windows terminá acá.
 
-## Linux y WSL
+## macOS, Linux y WSL
 
-Usá `docpress --version`. Si encontrás una versión anterior a 6.2.1, avisale al usuario y ofrecé actualizar el ejecutable y la skill. Conservá los proyectos y cualquier cambio local. Ya no hace falta generar un cliente ni instalar Cli-craft. Desde una carpeta nueva con Git, Rust estable, Cargo y un compilador de C, ejecutá lo siguiente.
+Usá `docpress --version`. Si encontrás una versión anterior a 6.2.2, avisale al usuario y ofrecé actualizar el ejecutable y la skill. Conservá los proyectos y cualquier cambio local. Ya no hace falta generar un cliente, instalar Cli-craft, ni depender de Python o Node.js: DocPress 6.2.2 implementa el contrato Cli-craft 0.5.0 de forma nativa en un único binario Rust. Desde una carpeta nueva con Git, Rust estable (1.89+), Cargo y un compilador de C, ejecutá lo siguiente.
 
 ```sh
 git clone https://github.com/erwin-rs/doc-compression-skill.git
@@ -68,11 +68,11 @@ cd doc-compression-skill
 cargo install --locked --path core-rs --bin docpress
 export PATH="$HOME/.cargo/bin:$PATH"
 mkdir -p "$HOME/.agents/skills"
-ln -sT "$PWD/skills/docpress" "$HOME/.agents/skills/docpress"
-ln -s "$HOME/.cargo/bin/docpress" "$HOME/.cargo/bin/docpress-cli"
+ln -sfn "$PWD/skills/docpress" "$HOME/.agents/skills/docpress"
+ln -sf "$HOME/.cargo/bin/docpress" "$HOME/.cargo/bin/docpress-cli"
 ```
 
-Los enlaces son opcionales. Si ya existen, compará los destinos antes de actualizarlos.
+Los enlaces son opcionales. Si ya existen, compará los destinos antes de actualizarlos (`ln -sfn` funciona igual en macOS y Linux).
 
 ### Verificá el flujo en una carpeta vacía
 
@@ -91,8 +91,8 @@ docpress diff --json
 Verificá los códigos de salida y leé directamente la respuesta JSON.
 La frase pasa de 14 a 9 palabras. El cambio conserva “42 maps from the
 nineteenth century” y deja intacto el original. Esta prueba funciona sin claves
-de API ni herramientas para PDF. Para leer PDF usá Poppler. Para exportar PDF
-usá Chrome, Chromium o LibreOffice. La exportación DOCX usa LibreOffice y el
+de API ni herramientas para PDF. Para leer PDF usá Poppler (`brew install poppler` en macOS o `apt install poppler-utils` en Linux). Para exportar PDF
+usá Chrome, Chromium, Microsoft Edge o LibreOffice. La exportación DOCX usa LibreOffice o Pandoc y el
 OCR usa Tesseract con los idiomas requeridos.
 
 Informá las rutas, versiones, ubicación de la skill, resultados observados y

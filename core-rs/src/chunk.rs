@@ -50,7 +50,9 @@ pub fn read_chunk(
 ) -> Result<ChunkResponse, DocPressError> {
     let all = visible_blocks(parse_blocks(source));
     if all.is_empty() {
-        return Err(DocPressError::Input("Document has no readable blocks.".to_string()));
+        return Err(DocPressError::Input(
+            "Document has no readable blocks.".to_string(),
+        ));
     }
     let total_pages = all.iter().map(|b| b.page_end).max().unwrap_or(1);
 
@@ -69,7 +71,10 @@ pub fn read_chunk(
             Some(start) => {
                 // Include preceding heading if immediately before this block on the same page
                 let mut s = start;
-                if s > 0 && all[s - 1].kind == "heading" && all[s - 1].page_start == all[s].page_start {
+                if s > 0
+                    && all[s - 1].kind == "heading"
+                    && all[s - 1].page_start == all[s].page_start
+                {
                     s -= 1;
                 }
                 let mut e = s;
