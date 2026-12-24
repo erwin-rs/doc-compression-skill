@@ -47,7 +47,7 @@ DocPress runs locally without an API key. Your agent may send passages to its mo
 
 ## Use the CLI
 
-DocPress 6.2.2 includes all 28 commands in one executable with the **Cli-craft 0.5.0** agent contract (Windows, macOS, Linux and WSL). Upgrade the skill and keep your existing projects. The `docpress-cli` alias remains available. Try it in a fresh folder with a copy of the document.
+DocPress 6.2.2 includes all 28 commands in one executable with the **Cli-craft 0.6.0** agent contract (Windows, macOS, Linux and WSL). Upgrade the skill and keep your existing projects. The `docpress-cli` alias remains available. Try it in a fresh folder with a copy of the document.
 
 ```sh
 docpress schema init
@@ -76,4 +76,4 @@ The Rust executable replaces the CLI-Anything Python harness for new projects. K
 
 [Release notes](CHANGELOG.md) · [Integration tests](tests/test_craft.py) · [Build the website](site/README.md) · [MIT license](LICENSE) · [Bundled tools](windows/NOTICE.txt)
 
-[Cli-craft 0.5.0 · Apache 2.0](core-rs/LICENSE-Cli-craft) · [CLI](core-rs/src/bin/docpress/client.rs)
+[Cli-craft 0.6.0 · Apache 2.0](core-rs/LICENSE-Cli-craft) · [CLI](core-rs/src/bin/docpress/client.rs)

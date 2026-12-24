@@ -152,7 +152,7 @@ def install():
 <h2>{t("Ask for a shorter copy","Pedí una copia más corta")}</h2><p>{t("Put a copy of your document in a new folder your agent can access. Try this request.", "Guardá una copia del documento en una carpeta nueva a la que pueda acceder tu agente. Probá con este pedido.")}</p>
 <pre>{t("Use DocPress on chapter.pdf. Cut repetition, keep every definition and citation, and show me the changes before you export a new PDF.", "Usá DocPress con capitulo.pdf. Sacá las repeticiones, conservá las definiciones y citas, y mostrame los cambios antes de exportar un PDF nuevo.")}</pre>
 <h2>macOS, Linux &amp; WSL</h2>
-<p>{t("DocPress 6.2.2 includes all 28 commands in one standalone native executable with the Cli-craft 0.5.0 agent contract across Windows, macOS, Linux and WSL. Keep your projects when updating the executable and skill. If DocPress reports OUTPUT_AFTER_SUCCESS, inspect the project before repeating a command. The guide lists the optional tools for PDF and OCR.", "DocPress 6.2.2 incluye los 28 comandos en un solo ejecutable nativo con el contrato Cli-craft 0.5.0 para agentes en Windows, macOS, Linux y WSL. Conservá tus proyectos al actualizar el ejecutable y la skill. Si recibís OUTPUT_AFTER_SUCCESS, revisá el proyecto antes de repetir el comando. La guía detalla los programas opcionales para PDF y OCR.")}</p>
+<p>{t("DocPress 6.2.2 includes all 28 commands in one standalone native executable with the Cli-craft 0.6.0 agent contract across Windows, macOS, Linux and WSL. Keep your projects when updating the executable and skill. If DocPress reports OUTPUT_AFTER_SUCCESS, inspect the project before repeating a command. The guide lists the optional tools for PDF and OCR.", "DocPress 6.2.2 incluye los 28 comandos en un solo ejecutable nativo con el contrato Cli-craft 0.6.0 para agentes en Windows, macOS, Linux y WSL. Conservá tus proyectos al actualizar el ejecutable y la skill. Si recibís OUTPUT_AFTER_SUCCESS, revisá el proyecto antes de repetir el comando. La guía detalla los programas opcionales para PDF y OCR.")}</p>
 <a href="{BASE}{t('get-started.md','get-started.es.md')}">{t("Read the full installation guide","Leer la guía completa")} →</a></section>"""
 
 
@@ -198,7 +198,7 @@ def commands():
             params.append(f'<code>--{flag}{"*" if param.get("required") else ""} ({value})</code>')
         rows.append(f"""<article id="{name}" class="command"><h2><a href="#{name}">{name}</a></h2>
 <div><p>{t(spec["summary"],ES[name])}</p>{" · ".join(params)}</div></article>""")
-    return f"""<section class="reference"><p class="eyebrow">DocPress 6.2.2 · Cli-craft 0.5.0</p>
+    return f"""<section class="reference"><p class="eyebrow">DocPress 6.2.2 · Cli-craft 0.6.0</p>
 <h1>{t("Command reference","Referencia de comandos")}</h1>
 <p class="lede">{t("Run the same commands on Windows, macOS, Linux and WSL. An asterisk marks required inputs.", "Usá los mismos comandos en Windows, macOS, Linux y WSL. El asterisco indica parámetros obligatorios.")}</p>
 <pre>docpress schema --fields command --limit 20 --max-bytes 2048
@@ -221,7 +221,7 @@ def feature_list():
         "Protected spans and caution-span checks for quotes, citations, numbers, code and tables",
         "Optional Tesseract OCR for scanned PDFs (English and Spanish bundled on Windows x64)",
         "Portable Windows x64 ZIP with DocPress, Poppler, Pandoc and Tesseract",
-        "Cli-craft 0.5.0 agent contract: RFC 9457 JSON errors with semantic exit codes (0-6), NDJSON, --items-path, --result-file, --verbose/--quiet, input_examples and strict --max-bytes budgets",
+        "Cli-craft 0.6.0 agent contract: RFC 9457 JSON errors with semantic exit codes (0-6), NDJSON, --items-path, --result-file, --verbose/--quiet, input_examples and strict --max-bytes budgets",
         "Runs locally with no API key required"
     ], [
         "Compresión extractiva de documentos sin parafrasear ni reescribir",
@@ -231,7 +231,7 @@ def feature_list():
         "Protección de fragmentos y verificación de citas, definiciones, números, código y tablas",
         "OCR opcional con Tesseract para PDF escaneados (español e inglés incluidos en Windows x64)",
         "ZIP portátil para Windows x64 con DocPress, Poppler, Pandoc y Tesseract",
-        "Contrato Cli-craft 0.5.0 para agentes: errores RFC 9457 JSON con códigos semánticos (0-6), NDJSON, --items-path, --result-file, --verbose/--quiet, input_examples y presupuesto estricto --max-bytes",
+        "Contrato Cli-craft 0.6.0 para agentes: errores RFC 9457 JSON con códigos semánticos (0-6), NDJSON, --items-path, --result-file, --verbose/--quiet, input_examples y presupuesto estricto --max-bytes",
         "Ejecución local sin clave de API"
     ])
 

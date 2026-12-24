@@ -1,5 +1,31 @@
 # Changelog
 
+## Sin publicar
+
+Contrato y cliente rehechos sobre Cli-craft 0.6.0. Los 28 comandos y sus opciones no cambian.
+
+### Cambios que te pueden afectar
+
+- En Linux y macOS, el proyecto se crea con carpeta `700` y archivos `600`, y las exportaciones quedan en `600`. Si otra cuenta tiene que leer un PDF, cambiale los permisos. Los proyectos viejos no se tocan.
+- Un proyecto o un archivo de entrada que no existe sale con `6` (`PROJECT_NOT_FOUND`, `INPUT_NOT_FOUND`, `NOT_FOUND`) y el mensaje lo nombra. Antes salía con `1` o `3`.
+- Un JSON roto en `--plan`, `--highlights` o `--review` sale con `3` e indica el archivo. Antes salía con `1`.
+- Una salida que ya existe devuelve `OUTPUT_PATH_EXISTS`, también con `--dry-run`.
+- `--page-size`, `--limit` y `--offset` fallan sobre una respuesta que no es una lista. Antes se ignoraban. En los comandos que escriben, fallan antes de escribir.
+- `--search` fuera de `schema` ahora es un error. Antes se ignoraba y `glossary --search` devolvía todo.
+- `docpress.json` declara el efecto de cada comando, así que `docpress setup` rechaza una copia vieja de ese archivo.
+
+### Arreglos
+
+- Las copias temporales del documento al extraer y exportar quedaban en `/tmp` legibles por otros usuarios, con nombres predecibles. Ahora van en carpetas privadas al azar y se borran también si algo falla.
+- Si una escritura termina y la respuesta no entra en `--max-bytes`, se conserva el recibo (`backend_succeeded`, `retryable: false` y, si entran, salida, proyecto y comando).
+- La vista previa de `--dry-run` ya no oculta texto del documento.
+
+### Agregado
+
+- `--ocr` sin valor vale `true`. `--params @archivo.json`.
+- `glossary add` o `export_pdf` encuentran `glossary-add` y `export-pdf`. Un comando desconocido sugiere parecidos.
+- `schema --search` acepta varias palabras. `--fields` funciona con listas cuyos elementos tienen campos distintos.
+
 ## 6.2.2
 
 - Upgraded the standalone `docpress` CLI contract to **Cli-craft 0.5.0** (`generator_version: "0.5.0"`, Gold 8/8):

@@ -60,7 +60,7 @@ SKILL.md. No uses la revisión de ejemplo en otro texto. En Windows terminá ac�
 
 ## macOS, Linux y WSL
 
-Usá `docpress --version`. Si encontrás una versión anterior a 6.2.2, avisale al usuario y ofrecé actualizar el ejecutable y la skill. Conservá los proyectos y cualquier cambio local. Ya no hace falta generar un cliente, instalar Cli-craft, ni depender de Python o Node.js: DocPress 6.2.2 implementa el contrato Cli-craft 0.5.0 de forma nativa en un único binario Rust. Desde una carpeta nueva con Git, Rust estable (1.89+), Cargo y un compilador de C, ejecutá lo siguiente.
+Usá `docpress --version`. Si encontrás una versión anterior a 6.2.2, avisale al usuario y ofrecé actualizar el ejecutable y la skill. Conservá los proyectos y cualquier cambio local. Ya no hace falta generar un cliente, instalar Cli-craft, ni depender de Python o Node.js: DocPress 6.2.2 implementa el contrato Cli-craft 0.6.0 de forma nativa en un único binario Rust. Desde una carpeta nueva con Git, Rust estable (1.89+), Cargo y un compilador de C, ejecutá lo siguiente.
 
 ```sh
 git clone https://github.com/erwin-rs/doc-compression-skill.git

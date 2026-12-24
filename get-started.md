@@ -59,7 +59,7 @@ the sample review on other text. Stop here on Windows.
 
 ## macOS, Linux and WSL
 
-Check `docpress --version`. For versions before 6.2.2, notify the user and offer to update the executable and skill. Preserve existing projects and local changes. No generator, Node.js, or Python runtime is required — DocPress 6.2.2 implements the Cli-craft 0.5.0 contract natively in one standalone Rust executable. From a fresh folder with Git, stable Rust (1.89+), Cargo and a C compiler, run the following.
+Check `docpress --version`. For versions before 6.2.2, notify the user and offer to update the executable and skill. Preserve existing projects and local changes. No generator, Node.js, or Python runtime is required — DocPress 6.2.2 implements the Cli-craft 0.6.0 contract natively in one standalone Rust executable. From a fresh folder with Git, stable Rust (1.89+), Cargo and a C compiler, run the following.
 
 ```sh
 git clone https://github.com/erwin-rs/doc-compression-skill.git
