@@ -12,14 +12,14 @@ jobs:
       - uses: actions/checkout@v6
         with:
           # Compare the published bundle with its own skill, even as master evolves.
-          ref: v6.2.2
+          ref: v6.3.0
           persist-credentials: false
       - name: Download and verify the published archive in Windows PowerShell
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $dir = Join-Path $env:LOCALAPPDATA 'DocPress\6.2.2'
-          $base = 'https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.2'
+          $dir = Join-Path $env:LOCALAPPDATA 'DocPress\6.3.0'
+          $base = 'https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.3.0'
           $zip = Join-Path $env:TEMP ("DocPress-" + [guid]::NewGuid() + ".zip")
           Write-Host "Downloading the release"
           & { $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest "$base/DocPress-Windows-x64.zip" -UseBasicParsing -OutFile $zip }
@@ -33,7 +33,7 @@ jobs:
           $env:Path = "$dir;$env:SystemRoot\System32"
           foreach ($exe in 'docpress.exe', 'docpress-cli.exe') {
             $version = & "$dir\$exe" version | ConvertFrom-Json
-            if ($version.version -ne '6.2.2' -or $version.generator_version -ne '0.5.0') { throw "Unexpected version of $exe" }
+            if ($version.version -ne '6.3.0' -or $version.generator_version -ne '0.6.0') { throw "Unexpected version of $exe" }
           }
           & "$dir\Start DocPress.cmd" --test
           if ($LASTEXITCODE -ne 0) { throw "Sample failed" }

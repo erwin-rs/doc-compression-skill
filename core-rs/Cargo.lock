@@ -212,7 +212,7 @@ dependencies = [
 
 [[package]]
 name = "docpress-core"
-version = "6.2.2"
+version = "6.3.0"
 dependencies = [
  "base64",
  "clap",

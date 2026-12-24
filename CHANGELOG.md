@@ -1,6 +1,6 @@
 # Changelog
 
-## Sin publicar
+## 6.3.0
 
 Contrato y cliente rehechos sobre Cli-craft 0.6.0. Los 28 comandos y sus opciones no cambian.
 

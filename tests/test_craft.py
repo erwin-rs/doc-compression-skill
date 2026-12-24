@@ -203,7 +203,7 @@ class Craft(unittest.TestCase):
     def test_version_and_preflight(self):
         for name in ("docpress", "docpress-cli"):
             version = self.invoke(name, "version")
-            self.assertEqual(version["version"], "6.2.2")
+            self.assertEqual(version["version"], "6.3.0")
             self.assertEqual(version["generator_version"], "0.6.0")
         init_schema = self.invoke("docpress", "schema", "init")
         self.assertTrue(init_schema["input_examples"])

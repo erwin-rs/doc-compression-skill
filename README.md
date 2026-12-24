@@ -1,6 +1,6 @@
 # DocPress · Shorten documents with your AI agent
 
-[Español](README.es.md) · [Website](https://erwin-rs.github.io/doc-compression-skill/) · [Windows x64 ZIP](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.2/DocPress-Windows-x64.zip) · [Commands](https://erwin-rs.github.io/doc-compression-skill/commands/)
+[Español](README.es.md) · [Website](https://erwin-rs.github.io/doc-compression-skill/) · [Windows x64 ZIP](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.3.0/DocPress-Windows-x64.zip) · [Commands](https://erwin-rs.github.io/doc-compression-skill/commands/)
 
 <img src="site/assets/press.webp" align="right" width="36%" alt="A hand press turns a stack of pages into a slim book">
 
@@ -20,7 +20,7 @@ Read https://erwin-rs.github.io/doc-compression-skill/get-started.md and set up 
 
 ## Try it on Windows
 
-1. [Download DocPress for Windows x64](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.2/DocPress-Windows-x64.zip). The [release](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.2.2) includes a SHA-256 checksum.
+1. [Download DocPress for Windows x64](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.3.0/DocPress-Windows-x64.zip). The [release](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.3.0) includes a SHA-256 checksum.
 2. Right-click the ZIP and select **Extract All**. Open **Start DocPress.cmd**. The demo edits a sample in a temporary folder. Keep the folder together.
 3. Tell your agent where you extracted it. Try asking “Use DocPress on chapter.pdf. Remove repetition, keep the definitions and citations, and show me the changes before exporting a new PDF.”
 
@@ -47,7 +47,7 @@ DocPress runs locally without an API key. Your agent may send passages to its mo
 
 ## Use the CLI
 
-DocPress 6.2.2 includes all 28 commands in one executable with the **Cli-craft 0.6.0** agent contract (Windows, macOS, Linux and WSL). Upgrade the skill and keep your existing projects. The `docpress-cli` alias remains available. Try it in a fresh folder with a copy of the document.
+DocPress 6.3.0 includes all 28 commands in one executable with the **Cli-craft 0.6.0** agent contract (Windows, macOS, Linux and WSL). Upgrade the skill and keep your existing projects. The `docpress-cli` alias remains available. Try it in a fresh folder with a copy of the document.
 
 ```sh
 docpress schema init

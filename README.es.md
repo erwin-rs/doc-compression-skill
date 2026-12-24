@@ -1,6 +1,6 @@
 # DocPress · Acortá documentos con tu agente de IA
 
-[English](README.md) · [Sitio](https://erwin-rs.github.io/doc-compression-skill/es/) · [Windows x64](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.2/DocPress-Windows-x64.zip) · [Comandos](https://erwin-rs.github.io/doc-compression-skill/es/commands/)
+[English](README.md) · [Sitio](https://erwin-rs.github.io/doc-compression-skill/es/) · [Windows x64](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.3.0/DocPress-Windows-x64.zip) · [Comandos](https://erwin-rs.github.io/doc-compression-skill/es/commands/)
 
 <img src="site/assets/press.webp" align="right" width="36%" alt="Una prensa convierte una pila de hojas en un libro delgado">
 
@@ -20,7 +20,7 @@ Leé https://erwin-rs.github.io/doc-compression-skill/get-started.es.md y config
 
 ## Probar en Windows
 
-1. [Descargá el ZIP para Windows x64](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.2.2/DocPress-Windows-x64.zip). La [versión publicada](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.2.2) incluye el SHA-256.
+1. [Descargá el ZIP para Windows x64](https://github.com/erwin-rs/doc-compression-skill/releases/download/v6.3.0/DocPress-Windows-x64.zip). La [versión publicada](https://github.com/erwin-rs/doc-compression-skill/releases/tag/v6.3.0) incluye el SHA-256.
 2. Hacé clic derecho, elegí **Extraer todo** y abrí **Start DocPress.cmd**. La demo trabaja sobre un ejemplo en una carpeta temporal.
 3. Indicá a tu agente dónde extrajiste el ZIP. Probá con “Usá DocPress con capitulo.pdf. Sacá las repeticiones, conservá las definiciones y las citas y mostrame los cambios antes de exportar un PDF nuevo”.
 
@@ -47,7 +47,7 @@ DocPress funciona localmente sin clave de API. Tu agente puede enviar fragmentos
 
 ## Usar la terminal
 
-DocPress 6.2.2 reúne los 28 comandos y el motor en un solo ejecutable con el contrato **Cli-craft 0.6.0** para agentes (Windows, macOS, Linux y WSL). Si venís de una versión anterior, actualizá el ejecutable y la skill y conservá tus proyectos. El alias `docpress-cli` sigue disponible. Probalo desde una carpeta nueva con una copia del documento.
+DocPress 6.3.0 reúne los 28 comandos y el motor en un solo ejecutable con el contrato **Cli-craft 0.6.0** para agentes (Windows, macOS, Linux y WSL). Si venís de una versión anterior, actualizá el ejecutable y la skill y conservá tus proyectos. El alias `docpress-cli` sigue disponible. Probalo desde una carpeta nueva con una copia del documento.
 
 ```sh
 docpress schema init

@@ -22,7 +22,7 @@ can contain removed passages. On Linux and macOS DocPress creates them readable 
 the owner only (folder `700`, files `600`), exports included. DocPress runs locally and needs no API key. Your own
 agent's data handling still applies.
 
-Run `docpress --version`. For versions before 6.2.2, tell the user that a standalone
+Run `docpress --version`. For versions before 6.3.0, tell the user that a standalone
 upgrade is available. Keep their workspaces and check for local skill edits.
 Follow the [setup guide](https://erwin-rs.github.io/doc-compression-skill/get-started.md).
 On Windows keep the tools folder next to docpress.exe and use UTF-8 for stdin.
