@@ -1,6 +1,6 @@
 {
   "backend": "native",
-  "generator_version": "0.5.0",
+  "generator_version": "0.6.0",
   "commands": [
     {
       "command": "capabilities",
@@ -8,6 +8,9 @@
       "defaults": {},
       "paths": [],
       "verify_output": null,
+      "annotations": {
+        "readOnlyHint": true
+      },
       "destructive": false,
       "input_schema": {
         "type": "object",
@@ -84,6 +87,9 @@
         "project"
       ],
       "verify_output": null,
+      "annotations": {
+        "readOnlyHint": true
+      },
       "destructive": false,
       "input_schema": {
         "type": "object",
@@ -110,6 +116,9 @@
         "project"
       ],
       "verify_output": null,
+      "annotations": {
+        "readOnlyHint": true
+      },
       "destructive": false,
       "input_schema": {
         "type": "object",
@@ -138,6 +147,9 @@
         "project"
       ],
       "verify_output": null,
+      "annotations": {
+        "readOnlyHint": true
+      },
       "destructive": false,
       "input_schema": {
         "type": "object",
@@ -175,6 +187,9 @@
         "project"
       ],
       "verify_output": null,
+      "annotations": {
+        "readOnlyHint": true
+      },
       "destructive": false,
       "input_schema": {
         "type": "object",
@@ -213,6 +228,9 @@
         "project"
       ],
       "verify_output": null,
+      "annotations": {
+        "readOnlyHint": true
+      },
       "destructive": false,
       "input_schema": {
         "type": "object",
@@ -478,6 +496,9 @@
         "project"
       ],
       "verify_output": null,
+      "annotations": {
+        "readOnlyHint": true
+      },
       "destructive": false,
       "input_schema": {
         "type": "object",
@@ -553,6 +574,9 @@
         "project"
       ],
       "verify_output": null,
+      "annotations": {
+        "readOnlyHint": true
+      },
       "destructive": false,
       "input_schema": {
         "type": "object",
@@ -668,6 +692,9 @@
         "project"
       ],
       "verify_output": null,
+      "annotations": {
+        "readOnlyHint": true
+      },
       "destructive": false,
       "input_schema": {
         "type": "object",

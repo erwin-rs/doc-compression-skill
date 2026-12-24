@@ -7,6 +7,7 @@
   "commands": {
     "capabilities": {
       "summary": "List local extraction, OCR and rendering tools.",
+      "read_only": true,
       "argv": ["capabilities"],
       "params": {
 
@@ -14,6 +15,7 @@
     },
     "init": {
       "summary": "Extract a source file into a new project directory.",
+      "destructive": false,
       "argv": ["init", "--project={project}", "--source={source}", "--ocr={ocr}", "--lang={lang}", "--target={target}", "--max_words={max_words}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -26,6 +28,7 @@
     },
     "info": {
       "summary": "Show project status, document metrics and review hashes.",
+      "read_only": true,
       "argv": ["info", "--project={project}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"}
@@ -33,6 +36,7 @@
     },
     "pages": {
       "summary": "List pages and word counts.",
+      "read_only": true,
       "argv": ["pages", "--project={project}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"}
@@ -40,6 +44,7 @@
     },
     "next": {
       "summary": "Read the first undecided passage with nearby context.",
+      "read_only": true,
       "argv": ["next", "--project={project}", "--words={words}", "--context={context}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -49,6 +54,7 @@
     },
     "page": {
       "summary": "Read a page with nearby context.",
+      "read_only": true,
       "argv": ["page", "--project={project}", "--page={page}", "--context={context}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -58,6 +64,7 @@
     },
     "block": {
       "summary": "Read a single block with nearby context.",
+      "read_only": true,
       "argv": ["block", "--project={project}", "--block={block}", "--context={context}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -67,6 +74,7 @@
     },
     "inspect": {
       "summary": "Write the full block and protected span inventory to a new JSON file.",
+      "destructive": false,
       "argv": ["inspect", "--project={project}", "--output={output}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -75,6 +83,7 @@
     },
     "keep": {
       "summary": "Mark a dense block as read without editing it.",
+      "destructive": false,
       "argv": ["keep", "--project={project}", "--block={block}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -83,6 +92,7 @@
     },
     "delete": {
       "summary": "Remove an exact match. Set occurrence to a 1-based index for repeated text.",
+      "destructive": false,
       "argv": ["delete", "--project={project}", "--block={block}", "--match={match}", "--reason={reason}", "--occurrence={occurrence}", "--justification={justification}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -95,6 +105,7 @@
     },
     "apply": {
       "summary": "Apply an edit list or hash-bound plan. Merge replaces edits in the supplied blocks.",
+      "destructive": false,
       "argv": ["apply", "--project={project}", "--plan={plan}", "--policy={policy}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -104,6 +115,7 @@
     },
     "highlight": {
       "summary": "Compile a JSON array of kept spans and optional bridges.",
+      "destructive": false,
       "argv": ["highlight", "--project={project}", "--highlights={highlights}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -112,6 +124,7 @@
     },
     "reset": {
       "summary": "Clear edits and the keep decision for a block.",
+      "destructive": false,
       "argv": ["reset", "--project={project}", "--block={block}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -120,6 +133,7 @@
     },
     "diff": {
       "summary": "Compare the source and current edits.",
+      "read_only": true,
       "argv": ["diff", "--project={project}", "--block={block}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -128,6 +142,7 @@
     },
     "glossary-add": {
       "summary": "Add or update a definition.",
+      "destructive": false,
       "argv": ["glossary-add", "--project={project}", "--term={term}", "--definition={definition}", "--page={page}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -138,6 +153,7 @@
     },
     "glossary": {
       "summary": "List glossary entries or filter by term or definition.",
+      "read_only": true,
       "argv": ["glossary", "--project={project}", "--query={query}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -146,6 +162,7 @@
     },
     "glossary-remove": {
       "summary": "Remove one term.",
+      "destructive": false,
       "argv": ["glossary-remove", "--project={project}", "--term={term}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -154,6 +171,7 @@
     },
     "undo": {
       "summary": "Undo the last change.",
+      "destructive": false,
       "argv": ["undo", "--project={project}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"}
@@ -161,6 +179,7 @@
     },
     "redo": {
       "summary": "Restore an undone change.",
+      "destructive": false,
       "argv": ["redo", "--project={project}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"}
@@ -168,6 +187,7 @@
     },
     "history": {
       "summary": "List recent actions and available undo and redo steps.",
+      "read_only": true,
       "argv": ["history", "--project={project}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"}
@@ -175,6 +195,7 @@
     },
     "review-template": {
       "summary": "Write a new review template for the current plan.",
+      "destructive": false,
       "argv": ["review-template", "--project={project}", "--output={output}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -183,6 +204,7 @@
     },
     "review-submit": {
       "summary": "Validate evidence, checks and hashes before accepting a review.",
+      "destructive": false,
       "argv": ["review-submit", "--project={project}", "--review={review}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -191,6 +213,7 @@
     },
     "audit": {
       "summary": "Write a standalone provenance report to a new file.",
+      "destructive": false,
       "argv": ["audit", "--project={project}", "--output={output}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -199,6 +222,7 @@
     },
     "export-pdf": {
       "summary": "Export PDF and an audit. A compressed edit requires a valid review.",
+      "destructive": false,
       "argv": ["export-pdf", "--project={project}", "--output={output}", "--style={style}", "--mode={mode}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -210,6 +234,7 @@
     },
     "export-docx": {
       "summary": "Export DOCX and an audit. A compressed edit requires a valid review.",
+      "destructive": false,
       "argv": ["export-docx", "--project={project}", "--output={output}", "--style={style}", "--mode={mode}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -221,6 +246,7 @@
     },
     "export-html": {
       "summary": "Export HTML and an audit. A compressed edit requires a valid review.",
+      "destructive": false,
       "argv": ["export-html", "--project={project}", "--output={output}", "--style={style}", "--mode={mode}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -231,6 +257,7 @@
     },
     "export-md": {
       "summary": "Export MD and an audit. A compressed edit requires a valid review.",
+      "destructive": false,
       "argv": ["export-md", "--project={project}", "--output={output}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},
@@ -239,6 +266,7 @@
     },
     "draft-pdf": {
       "summary": "Render a draft before review. Never treat it as a final export.",
+      "destructive": false,
       "argv": ["draft-pdf", "--project={project}", "--output={output}", "--style={style}"],
       "params": {
         "project": {"type": "path", "default": "study.docpress"},

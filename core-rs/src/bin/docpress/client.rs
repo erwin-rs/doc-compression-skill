@@ -1,13 +1,13 @@
 #![forbid(unsafe_code)]
-//! Adapted from Cli-craft 0.5.0 (Apache-2.0). Dispatch into the linked Rust
-//! engine, without spawning another executable or requiring a local manifest.
+//! Built on the Cli-craft 0.6.0 client template (Apache-2.0). Dispatch into the linked
+//! Rust engine, without spawning another executable or requiring a local manifest.
+//! DocPress holds no credentials and anchors edits on exact text, so nothing is redacted.
 use docpress_core::model::DocPressError;
 use serde_json::{json, Value};
 use std::path::Path;
 use std::{collections::BTreeMap, env, io::Read};
 
 const NAME: &str = "docpress";
-const GENERATOR_VERSION: &str = "0.5.0";
 
 #[derive(Debug)]
 struct CliError {
@@ -45,6 +45,7 @@ impl CliError {
 }
 
 type Result<T> = std::result::Result<T, CliError>;
+const PATH_HINT: &str = "Check the path. Relative paths start at the current folder.";
 
 fn usage(code: &str, msg: &str) -> CliError {
     CliError::new(2, code, "usage", msg)
@@ -83,37 +84,6 @@ fn catalog() -> Result<Value> {
     serde_json::from_str(include_str!("../../../commands.json"))
         .map_err(|_| failure("invalid embedded catalog"))
 }
-fn redact(v: &mut Value) {
-    match v {
-        Value::Object(obj) => {
-            for (k, x) in obj {
-                let key = k.to_ascii_lowercase();
-                if [
-                    "secret",
-                    "token",
-                    "password",
-                    "authorization",
-                    "api_key",
-                    "api-key",
-                    "apikey",
-                    "credential",
-                    "cookie",
-                ]
-                .iter()
-                .any(|s| key.contains(s))
-                    || key == "key"
-                {
-                    *x = json!("[REDACTED]");
-                } else {
-                    redact(x);
-                }
-            }
-        }
-        Value::Array(a) => a.iter_mut().for_each(redact),
-        _ => {}
-    }
-}
-
 #[derive(Default, Clone, Copy, PartialEq, Eq)]
 enum OutputFormat {
     #[default]
@@ -123,11 +93,12 @@ enum OutputFormat {
 
 #[derive(Default)]
 struct Options {
-    flags: BTreeMap<String, String>,
+    flags: BTreeMap<String, Option<String>>,
     rest: Vec<String>,
     dry: bool,
     yes: bool,
     help: bool,
+    version: bool,
     describe: bool,
     verbose: bool,
     quiet: bool,
@@ -135,7 +106,6 @@ struct Options {
     bytes: Option<usize>,
     full: bool,
     page: Option<usize>,
-    limit: Option<usize>,
     offset: usize,
     search: Option<String>,
     items_path: Option<String>,
@@ -149,7 +119,7 @@ struct Options {
 fn parse(args: Vec<String>) -> Result<(String, Options)> {
     let mut opts = Options::default();
     let mut cmd = vec![];
-    let mut iter = args.into_iter();
+    let mut iter = args.into_iter().peekable();
     while let Some(arg) = iter.next() {
         let (key, inline) = arg
             .split_once('=')
@@ -157,7 +127,8 @@ fn parse(args: Vec<String>) -> Result<(String, Options)> {
         let mut value = || {
             inline
                 .map(String::from)
-                .or_else(|| iter.next().filter(|v| !v.starts_with("--")))
+                // Leave the next option in place: `--ocr --dry-run` must stay a preview.
+                .or_else(|| iter.next_if(|v| !v.starts_with("--")))
                 .ok_or_else(|| {
                     usage(
                         "MISSING_VALUE",
@@ -199,7 +170,7 @@ fn parse(args: Vec<String>) -> Result<(String, Options)> {
             "--describe" => opts.describe = true,
             "--verbose" | "-v" => opts.verbose = true,
             "--quiet" | "-q" => opts.quiet = true,
-            "--version" | "-V" => cmd.push("version".into()),
+            "--version" | "-V" => opts.version = true,
             "--full" => opts.full = true,
             "--fields" => opts.fields = Some(value()?),
             "--search" => opts.search = Some(value()?),
@@ -225,17 +196,17 @@ fn parse(args: Vec<String>) -> Result<(String, Options)> {
                         .map_err(|_| invalid("invalid byte limit"))?,
                 )
             }
-            "--page-size" => {
+            "--page-size" | "--limit" => {
                 opts.page = Some(value()?.parse().map_err(|_| invalid("invalid page size"))?)
             }
-            "--limit" => opts.limit = Some(value()?.parse().map_err(|_| invalid("invalid limit"))?),
             "--offset" => opts.offset = value()?.parse().map_err(|_| invalid("invalid offset"))?,
             "--params" => opts.params = Some(value()?),
             "--stdin" => opts.stdin = true,
             _ if key.starts_with("--") => {
+                let given = value().ok();
                 if opts
                     .flags
-                    .insert(key[2..].replace('_', "-"), value()?)
+                    .insert(key[2..].replace('_', "-"), given)
                     .is_some()
                 {
                     return Err(invalid("duplicate option"));
@@ -257,8 +228,18 @@ fn check_unknown_flags(opts: &Options) -> Result<()> {
     Ok(())
 }
 
+/// Read `@file` for structured input.
+fn structured(raw: &str) -> Result<Value> {
+    let text = match raw.strip_prefix('@') {
+        Some(path) => std::fs::read_to_string(path)
+            .map_err(|_| invalid(&format!("cannot read --params from file '{path}'")))?,
+        None => raw.to_owned(),
+    };
+    serde_json::from_str(&text).map_err(|_| invalid("expected JSON parameters"))
+}
+
 fn input(op: &Value, opts: &Options) -> Result<Value> {
-    if op["passthrough"] != true && !opts.rest.is_empty() {
+    if !opts.rest.is_empty() {
         return Err(invalid("unexpected trailing arguments"));
     }
     if (opts.stdin as usize + opts.params.is_some() as usize + (!opts.flags.is_empty()) as usize)
@@ -277,7 +258,7 @@ fn input(op: &Value, opts: &Options) -> Result<Value> {
         }
         serde_json::from_slice(&data).map_err(|_| invalid("expected JSON on stdin"))?
     } else if let Some(s) = &opts.params {
-        serde_json::from_str(s).map_err(|_| invalid("expected JSON parameters"))?
+        structured(s)?
     } else {
         json!({})
     };
@@ -290,14 +271,19 @@ fn input(op: &Value, opts: &Options) -> Result<Value> {
             .and_then(Value::as_str)
             .ok_or_else(|| usage("UNKNOWN_OPTION", &format!("unknown option --{flag}")))?;
         let ty = &op["input_schema"]["properties"][key]["type"];
-        params[key] =
-            if ty == "string" || ty.as_array().is_some_and(|a| a.contains(&json!("string"))) {
-                json!(raw)
-            } else if ty.is_null() {
-                serde_json::from_str(raw).unwrap_or_else(|_| json!(raw))
-            } else {
+        params[key] = match raw {
+            None if ty == "boolean" => json!(true),
+            None => {
+                return Err(usage(
+                    "MISSING_VALUE",
+                    &format!("missing value for --{flag} (use = for values starting with --)"),
+                ))
+            }
+            Some(raw) if ty == "string" => json!(raw),
+            Some(raw) => {
                 serde_json::from_str(raw).map_err(|_| invalid(&format!("--{flag} expects {ty}")))?
-            };
+            }
+        };
     }
     if let Some(defaults) = op["defaults"].as_object() {
         for (k, v) in defaults {
@@ -323,9 +309,10 @@ fn input(op: &Value, opts: &Options) -> Result<Value> {
                 .as_array()
                 .is_some_and(|choices| !choices.contains(value))
         {
-            return Err(invalid(
-                "invalid parameter or value. Check docpress schema COMMAND",
-            ));
+            return Err(invalid(&format!(
+                "invalid parameter or value '{key}'. Check {NAME} schema {}",
+                string(&op["command"])
+            )));
         }
     }
     for key in op["input_schema"]["required"].as_array().unwrap() {
@@ -355,19 +342,7 @@ fn input(op: &Value, opts: &Options) -> Result<Value> {
 }
 
 fn is_read_only(op: &Value) -> bool {
-    op["destructive"] != true
-        && matches!(
-            string(&op["command"]),
-            "capabilities"
-                | "info"
-                | "pages"
-                | "next"
-                | "page"
-                | "block"
-                | "diff"
-                | "glossary"
-                | "history"
-        )
+    op["annotations"]["readOnlyHint"] == true
 }
 
 fn descriptor(op: &Value) -> Value {
@@ -388,13 +363,13 @@ fn descriptor(op: &Value) -> Value {
         "command": op["command"],
         "summary": op["summary"],
         "input_schema": op["input_schema"],
-        "output_schema": {"type": "object"},
+        "output_schema": {"type": ["object", "array"]},
         "flags": op["flags"],
-        "destructive": destructive,
-        "passthrough": op["passthrough"] == true,
+        "destructive": op["destructive"],
+        "passthrough": false,
         "annotations": {
             "read_only": read_only,
-            "destructive": destructive,
+            "destructive": op["destructive"],
             "idempotent": read_only,
             "requires_confirmation": destructive,
             "open_world": false,
@@ -416,6 +391,99 @@ fn descriptor(op: &Value) -> Value {
     })
 }
 
+fn describes(op: &Value, word: &str) -> bool {
+    string(&op["command"]).contains(word)
+        || string(&op["summary"]).to_ascii_lowercase().contains(word)
+}
+
+/// Accept `glossary add`, `glossary/add` and `glossary_add` for `glossary-add`.
+fn resolve<'a>(ops: &'a [Value], name: &str) -> Option<&'a Value> {
+    let plain = name.to_ascii_lowercase().replace([' ', '_', '/', '.'], "-");
+    ops.iter().find(|op| op["command"] == plain.as_str())
+}
+
+/// Name the commands that share words with an unknown one.
+fn unknown_command(ops: &[Value], path: &str) -> CliError {
+    let lower = path.to_ascii_lowercase();
+    let mut found: Vec<(usize, &str)> = ops
+        .iter()
+        .map(|op| {
+            let score = lower
+                .split(|c: char| !c.is_ascii_alphanumeric())
+                .filter(|w| w.len() > 2 && describes(op, w.trim_end_matches('s')))
+                .count();
+            (score, string(&op["command"]))
+        })
+        .filter(|(score, _)| *score > 0)
+        .collect();
+    found.sort_by_key(|(score, name)| (std::cmp::Reverse(*score), name.len()));
+    let similar: Vec<&str> = found.iter().take(5).map(|(_, name)| *name).collect();
+    let error = not_found_err(
+        "COMMAND_NOT_FOUND",
+        &format!("unknown command '{path}', run '{NAME} schema'"),
+    );
+    if similar.is_empty() {
+        return error;
+    }
+    error
+        .with_hint(&format!(
+            "Did you mean {}? Search with '{NAME} schema --search TEXT'.",
+            similar.join(", ")
+        ))
+        .with_details(json!({ "similar": similar }))
+}
+
+fn pagination_error() -> CliError {
+    invalid("pagination needs a list or --items-path /path/to/list")
+}
+
+/// Every `output` command refuses to replace a file, so its preview has to fail too.
+fn check_output(command: &str, params: &Value) -> Result<()> {
+    let Some(out) = params["output"].as_str() else {
+        return Ok(());
+    };
+    let sidecar = (command.starts_with("export-") || command == "draft-pdf")
+        .then(|| format!("{out}.audit.json"));
+    for path in [Some(out.to_owned()), sidecar].into_iter().flatten() {
+        if Path::new(&path).symlink_metadata().is_ok() {
+            return Err(invalid_code(
+                "OUTPUT_PATH_EXISTS",
+                &format!("'{path}' already exists. Choose a new output path"),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Name the missing file here. The system error alone does not say which one.
+fn check_inputs(command: &str, params: &Value) -> Result<()> {
+    if command == "capabilities" {
+        return Ok(());
+    }
+    if command != "init" {
+        let project = string(&params["project"]);
+        if !Path::new(project).join("state.json").is_file() {
+            return Err(not_found_err(
+                "PROJECT_NOT_FOUND",
+                &format!("no DocPress project at '{project}'"),
+            )
+            .with_hint("Create one with 'docpress init --source FILE', or pass --project."));
+        }
+    }
+    for key in ["source", "plan", "highlights", "review"] {
+        if let Some(path) = params[key].as_str() {
+            if !Path::new(path).exists() {
+                return Err(not_found_err(
+                    "INPUT_NOT_FOUND",
+                    &format!("--{key} file '{path}' not found"),
+                )
+                .with_hint(PATH_HINT));
+            }
+        }
+    }
+    Ok(())
+}
+
 fn execute(cmd: &str, opts: &mut Options) -> Result<Option<Value>> {
     let data = catalog()?;
     let ops = data["commands"]
@@ -425,49 +493,43 @@ fn execute(cmd: &str, opts: &mut Options) -> Result<Option<Value>> {
     let path = cmd
         .strip_prefix("schema ")
         .unwrap_or(if cmd == "schema" { "" } else { cmd });
-    if path == "version" {
+    if opts.version || path == "version" {
         check_unknown_flags(opts)?;
         return Ok(Some(json!({
             "name": NAME,
             "version": super::VERSION,
             "schema_version": "1",
             "standard": "agent-first-cli-2026",
-            "generator_version": GENERATOR_VERSION,
+            "generator_version": data["generator_version"],
         })));
     }
+    let named = resolve(ops, path);
+    let path = named.map_or(path, |op| string(&op["command"]));
     if path.is_empty() || opts.help {
-        check_unknown_flags(opts)?;
+        if !opts.help {
+            check_unknown_flags(opts)?;
+        }
         let query = opts.search.as_deref().map(str::to_ascii_lowercase);
         let list: Vec<_> = ops
             .iter()
             .filter(|op| {
-                let name = string(&op["command"]);
-                let prefix_ok =
-                    path.is_empty() || name == path || name.starts_with(&format!("{path} "));
-                let search_ok = query.as_ref().is_none_or(|q| {
-                    name.to_ascii_lowercase().contains(q)
-                        || string(&op["summary"]).to_ascii_lowercase().contains(q)
-                });
-                prefix_ok && search_ok
+                (path.is_empty() || string(&op["command"]) == path)
+                    && query
+                        .as_ref()
+                        .is_none_or(|q| q.split_whitespace().all(|word| describes(op, word)))
             })
             .collect();
         if list.is_empty() && query.is_none() {
-            return Err(not_found_err(
-                "COMMAND_NOT_FOUND",
-                &format!("unknown command '{path}'"),
-            ));
+            return Err(unknown_command(ops, path));
         }
         if schema && path.is_empty() {
-            if opts.page.is_none() {
-                opts.page = opts.limit;
-            }
             let items: Vec<_> = list
                 .iter()
                 .map(|op| {
                     json!({
                         "command": op["command"],
                         "summary": op["summary"],
-                        "destructive": op["destructive"] == true,
+                        "destructive": op["destructive"],
                     })
                 })
                 .collect();
@@ -492,25 +554,25 @@ fn execute(cmd: &str, opts: &mut Options) -> Result<Option<Value>> {
                         );
                     }
                 }
-                if op["passthrough"] == true {
-                    println!("    -- <backend arguments>");
-                }
             }
         }
         println!(
-            "Options: --json --describe --params JSON --stdin --dry-run --yes --fields a,b --format json|ndjson --page-size N --limit N --offset N --search TEXT --items-path /ptr --result-file PATH --max-bytes N --full --verbose --quiet"
+            "Options: --json --describe --params JSON|@FILE --stdin --dry-run --yes --fields a,b --format json|ndjson --page-size N --limit N --offset N --search TEXT --items-path /ptr --result-file PATH --max-bytes N --full --verbose --quiet\nExit codes: 0=ok 1=error 2=usage 3=validation 4=auth 5=transient 6=not-found"
         );
         return Ok(None);
     }
-    let op = ops.iter().find(|o| o["command"] == path).ok_or_else(|| {
-        not_found_err(
-            "COMMAND_NOT_FOUND",
-            &format!("unknown command '{path}', run '{NAME} schema'"),
-        )
-    })?;
+    let op = named.ok_or_else(|| unknown_command(ops, path))?;
     if schema {
         check_unknown_flags(opts)?;
         return Ok(Some(descriptor(op)));
+    }
+    // Only the command list searches. Ignoring it here would return unfiltered data.
+    if opts.search.is_some() {
+        return Err(
+            usage("UNKNOWN_OPTION", "unknown option --search").with_hint(&format!(
+                "--search filters '{NAME} schema'. To filter the glossary use --query."
+            )),
+        );
     }
     let params = input(op, opts)?;
     if op["destructive"] == true && !opts.dry && !opts.yes {
@@ -519,22 +581,28 @@ fn execute(cmd: &str, opts: &mut Options) -> Result<Option<Value>> {
             "destructive command requires --yes",
         ));
     }
+    check_output(path, &params)?;
     if opts.dry {
-        let mut plan = json!({
+        return Ok(Some(json!({
             "dry_run": true,
             "command": path,
             "backend": data["backend"],
             "params": params,
             "requires_confirmation": op["destructive"] == true,
             "planned_actions": [{"op": data["backend"], "command": path}],
-        });
-        redact(&mut plan);
-        return Ok(Some(plan));
+        })));
     }
     let may_write = !is_read_only(op);
-    if may_write && !opts.full && opts.bytes.is_some_and(|b| b < 64) {
-        return Err(budget_error(64));
+    if may_write {
+        // Every write answers with one object: refuse before doing it, not after.
+        if (opts.page.is_some() || opts.offset != 0) && opts.items_path.is_none() {
+            return Err(pagination_error());
+        }
+        if !opts.full && opts.bytes.is_some_and(|b| b < 64) {
+            return Err(budget_error(64));
+        }
     }
+    check_inputs(path, &params)?;
     if opts.verbose && !opts.quiet {
         eprintln!("[{NAME}] executing '{path}'");
     }
@@ -553,15 +621,15 @@ fn execute(cmd: &str, opts: &mut Options) -> Result<Option<Value>> {
     let mut result = super::run(path, sub, &manifest).map_err(|e| {
         let msg = e.to_string();
         let tag = e.status_tag();
-        match e {
-            DocPressError::Input(_) => {
-                invalid_code("INVALID_INPUT", &msg).with_details(json!({"status": tag}))
+        let error = match e {
+            DocPressError::Input(_) | DocPressError::Json(_) => invalid_code("INVALID_INPUT", &msg),
+            DocPressError::Validation(_) => invalid_code("VALIDATION_ERROR", &msg),
+            DocPressError::Io(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                not_found_err("NOT_FOUND", &msg).with_hint(PATH_HINT)
             }
-            DocPressError::Validation(_) => {
-                invalid_code("VALIDATION_ERROR", &msg).with_details(json!({"status": tag}))
-            }
-            _ => failure(&msg).with_details(json!({"status": tag})),
-        }
+            _ => failure(&msg),
+        };
+        error.with_details(json!({"status": tag}))
     })?;
     if may_write {
         let mut receipt = json!({
@@ -600,33 +668,26 @@ fn project_value(v: &mut Value, fields: &str) -> Result<()> {
     if wanted.is_empty() {
         return Err(invalid("empty --fields list"));
     }
-    let project = |item: &mut Value| -> Result<()> {
-        let obj = item
-            .as_object_mut()
-            .ok_or_else(|| invalid("field selection needs an object"))?;
-        if wanted.iter().any(|f| !obj.contains_key(*f)) {
-            return Err(invalid("unknown field"));
-        }
-        obj.retain(|k, _| wanted.iter().any(|f| *f == k));
-        Ok(())
+    let items: Vec<&mut Value> = match v {
+        Value::Array(a) => a.iter_mut().collect(),
+        one => vec![one],
     };
-    if let Some(a) = v.as_array_mut() {
-        for x in a {
-            project(x)?;
+    if items.iter().any(|item| !item.is_object()) {
+        return Err(invalid("field selection needs an object"));
+    }
+    // Items may differ: a field only has to exist in one of them.
+    if let Some(unknown) = wanted
+        .iter()
+        .find(|f| !items.is_empty() && !items.iter().any(|item| item.get(**f).is_some()))
+    {
+        return Err(invalid(&format!("unknown field '{unknown}'")));
+    }
+    for item in items {
+        if let Some(obj) = item.as_object_mut() {
+            obj.retain(|k, _| wanted.iter().any(|f| *f == k));
         }
-    } else {
-        project(v)?;
     }
     Ok(())
-}
-
-fn slice_array(a: &mut Vec<Value>, offset: usize, size: Option<usize>) {
-    let take_n = size.unwrap_or(a.len());
-    *a = std::mem::take(a)
-        .into_iter()
-        .skip(offset)
-        .take(take_n)
-        .collect();
 }
 
 fn continuation_fields(v: &Value) -> BTreeMap<String, Value> {
@@ -641,6 +702,19 @@ fn continuation_fields(v: &Value) -> BTreeMap<String, Value> {
         }
     }
     out
+}
+
+/// A completed write keeps its receipt when the answer does not fit, so nobody repeats it.
+fn short_receipt(receipt: &Value, limit: usize) -> String {
+    let mut short = json!({"backend_succeeded": true, "retryable": false, "truncated": true});
+    for key in ["output", "project", "command"] {
+        let mut longer = short.clone();
+        longer[key] = receipt[key].clone();
+        if !receipt[key].is_null() && longer.to_string().len() < limit {
+            short = longer;
+        }
+    }
+    short.to_string()
 }
 
 fn bound_output(
@@ -731,56 +805,59 @@ fn output(mut v: Value, opts: &Options) -> Result<String> {
             return Err(budget_error(19));
         }
     }
-    let page_size = opts.page.or(opts.limit);
+    let mut envelope = None;
     if let Some(ptr) = &opts.items_path {
         let target = v
             .pointer_mut(ptr)
             .ok_or_else(|| invalid(&format!("--items-path '{ptr}' not found")))?;
-        let arr = target
-            .as_array_mut()
-            .ok_or_else(|| invalid(&format!("--items-path '{ptr}' is not an array")))?;
-        slice_array(arr, opts.offset, page_size);
-        if let Some(fields) = &opts.fields {
-            project_value(target, fields)?;
+        if !target.is_array() {
+            return Err(invalid(&format!("--items-path '{ptr}' is not an array")));
         }
-    } else {
-        if let Some(a) = v.as_array_mut() {
-            slice_array(a, opts.offset, page_size);
+        let items = target.take();
+        envelope = Some((ptr, std::mem::replace(&mut v, items)));
+    }
+    if let Some(a) = v.as_array_mut() {
+        *a = std::mem::take(a)
+            .into_iter()
+            .skip(opts.offset)
+            .take(opts.page.unwrap_or(usize::MAX))
+            .collect();
+    } else if opts.page.is_some() || opts.offset != 0 {
+        return Err(pagination_error());
+    }
+    if let Some(fields) = &opts.fields {
+        project_value(&mut v, fields)?;
+    }
+    if let Some((ptr, mut outer)) = envelope {
+        if let Some(slot) = outer.pointer_mut(ptr) {
+            *slot = v;
         }
-        if let Some(fields) = &opts.fields {
-            project_value(&mut v, fields)?;
-        }
+        v = outer;
     }
     let cont = continuation_fields(&v);
-    let items_slice: Option<Vec<Value>> = if let Some(ptr) = &opts.items_path {
-        v.pointer(ptr).and_then(Value::as_array).cloned()
-    } else {
-        v.as_array().cloned()
-    };
-    let ndjson = opts.format == OutputFormat::Ndjson;
-    let rendered = if ndjson {
-        if let Some(arr) = items_slice.as_deref() {
-            arr.iter()
-                .map(Value::to_string)
-                .collect::<Vec<_>>()
-                .join("\n")
-        } else {
-            v.to_string()
-        }
-    } else {
-        v.to_string()
-    };
-    if let Some(max) = limit_bytes {
-        return bound_output(
-            rendered,
-            items_slice.as_deref(),
-            ndjson,
-            max,
-            opts.offset,
-            &cont,
-        );
+    let items = match &opts.items_path {
+        Some(ptr) => v.pointer(ptr),
+        None => Some(&v),
     }
-    Ok(rendered)
+    .and_then(Value::as_array)
+    .map(Vec::as_slice);
+    let ndjson = opts.format == OutputFormat::Ndjson;
+    let rendered = match items.filter(|_| ndjson) {
+        Some([]) => json!({"items": [], "total": 0}).to_string(),
+        Some(list) => list
+            .iter()
+            .map(Value::to_string)
+            .collect::<Vec<_>>()
+            .join("\n"),
+        None => v.to_string(),
+    };
+    let Some(max) = limit_bytes else {
+        return Ok(rendered);
+    };
+    match &opts.completion {
+        Some(receipt) if rendered.len() >= max => Ok(short_receipt(receipt, max)),
+        _ => bound_output(rendered, items, ndjson, max, opts.offset, &cont),
+    }
 }
 
 fn start() -> Result<()> {
@@ -807,7 +884,7 @@ fn start() -> Result<()> {
         return Err(invalid("expected a JSON pointer starting with /"));
     }
     let mut file = None;
-    if !opts.dry && !cmd.is_empty() && !opts.help {
+    if !opts.dry && (!cmd.is_empty() || opts.version) && !opts.help {
         if let Some(path) = &opts.result_file {
             if !opts.full && opts.bytes.is_some_and(|b| b < 64) {
                 return Err(budget_error(64));
@@ -923,10 +1000,16 @@ mod tests {
     #[test]
     fn every_command_has_a_valid_contract() {
         let data = catalog().unwrap();
-        assert_eq!(data["generator_version"], GENERATOR_VERSION);
+        assert_eq!(data["generator_version"], "0.6.0");
         let ops = data["commands"].as_array().unwrap();
-        assert!(!ops.is_empty());
+        let manifest: Value = serde_json::from_str(crate::MANIFEST).unwrap();
+        assert_eq!(manifest["commands"].as_object().unwrap().len(), ops.len());
         for op in ops {
+            // Both contracts declare the same effect.
+            let declared = &manifest["commands"][string(&op["command"])];
+            assert_eq!(declared["read_only"] == true, is_read_only(op), "{op}");
+            assert_eq!(op["destructive"], false);
+            assert_ne!(declared["destructive"], true);
             let cmd = string(&op["command"]);
             let desc = execute(&format!("schema {cmd}"), &mut Options::default())
                 .unwrap()
@@ -939,27 +1022,116 @@ mod tests {
                 .as_array()
                 .is_some_and(|examples| !examples.is_empty()));
             let mut opts = Options::default();
-            opts.flags.insert("unknown!flag".into(), "x".into());
+            opts.flags.insert("unknown!flag".into(), Some("x".into()));
             assert!(input(op, &opts).is_err());
         }
     }
 
+    fn line(words: &[&str]) -> Result<Option<Value>> {
+        let (cmd, mut opts) = parse(words.iter().map(|w| (*w).to_owned()).collect())?;
+        execute(&cmd, &mut opts)
+    }
+
     #[test]
-    fn fields_and_secrets() {
-        let mut v = json!([{"token":"secret","id":1}]);
-        redact(&mut v);
-        assert_eq!(v[0]["token"], "[REDACTED]");
+    fn previews_keep_the_exact_text() {
+        let plan = line(&[
+            "delete",
+            "--block",
+            "b1",
+            "--reason",
+            "x",
+            "--dry-run",
+            "--match",
+            "API_KEY=abc https://user:pass@host/",
+        ])
+        .unwrap()
+        .unwrap();
         assert_eq!(
+            plan["params"]["match"],
+            "API_KEY=abc https://user:pass@host/"
+        );
+    }
+
+    #[test]
+    fn an_option_without_value_never_hides_the_next_one() {
+        let plan = line(&["init", "--source", "a.md", "--ocr", "--dry-run"])
+            .unwrap()
+            .unwrap();
+        assert_eq!(plan["params"]["ocr"], true);
+        let err = line(&["init", "--source", "--dry-run"]).unwrap_err();
+        assert_eq!((err.exit, err.code.as_str()), (2, "MISSING_VALUE"));
+        assert!(line(&["init", "--fields", "--dry-run"]).is_err());
+    }
+
+    #[test]
+    fn spaced_names_resolve_and_unknown_ones_suggest() {
+        for words in [
+            &["schema", "export", "pdf"][..],
+            &["export_pdf", "--describe"],
+        ] {
+            assert_eq!(line(words).unwrap().unwrap()["command"], "export-pdf");
+        }
+        let err = line(&["glossary", "delete"]).unwrap_err();
+        assert_eq!(err.exit, 6);
+        assert!(err.details.unwrap()["similar"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("glossary-remove")));
+        assert_eq!(line(&["glossary", "--search", "x"]).unwrap_err().exit, 2);
+        let found = line(&["schema", "--search", "pdf export"])
+            .unwrap()
+            .unwrap();
+        assert!(found
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["command"] == "export-pdf"));
+    }
+
+    #[test]
+    fn a_completed_write_keeps_its_receipt_when_truncated() {
+        let receipt = json!({"backend_succeeded": true, "retryable": false,
+            "command": "export-pdf", "project": "study.docpress", "output": "a.pdf"});
+        for limit in [64usize, 100, 200] {
+            let opts = Options {
+                bytes: Some(limit),
+                completion: Some(receipt.clone()),
+                ..Default::default()
+            };
+            let text = output(json!({"long": "x".repeat(400)}), &opts).unwrap();
+            assert!(text.len() < limit, "{text}");
+            let short: Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(short["backend_succeeded"], true);
+            assert_eq!(short["retryable"], false);
+            assert_eq!(short["truncated"], true);
+            assert_eq!(limit >= 100, short["output"] == "a.pdf");
+        }
+    }
+
+    #[test]
+    fn lists_with_different_items_and_objects() {
+        let fields = |v: Value, f: &str| {
             output(
                 v,
                 &Options {
-                    fields: Some(" id ".into()),
+                    fields: Some(f.into()),
                     ..Default::default()
-                }
+                },
             )
-            .unwrap(),
-            r#"[{"id":1}]"#
-        );
+        };
+        let mixed = json!([{"a": 1}, {"a": 2, "b": 3}]);
+        assert_eq!(fields(mixed, "a, b").unwrap(), r#"[{"a":1},{"a":2,"b":3}]"#);
+        assert!(fields(json!([{"a": 1}]), "z").is_err());
+        let nd = Options {
+            format: OutputFormat::Ndjson,
+            ..Default::default()
+        };
+        assert_eq!(output(json!([]), &nd).unwrap(), r#"{"items":[],"total":0}"#);
+        let page = Options {
+            page: Some(1),
+            ..Default::default()
+        };
+        assert!(output(json!({"a": []}), &page).is_err());
     }
 
     #[test]
@@ -1050,7 +1222,7 @@ mod tests {
         let (cmd, mut opts) = parse(vec!["--version".into()]).unwrap();
         let v = execute(&cmd, &mut opts).unwrap().unwrap();
         assert_eq!(v["version"], crate::VERSION);
-        assert_eq!(v["generator_version"], GENERATOR_VERSION);
+        assert_eq!(v["generator_version"], "0.6.0");
         assert_eq!(v["standard"], "agent-first-cli-2026");
 
         let (cmd, mut opts) = parse(vec![

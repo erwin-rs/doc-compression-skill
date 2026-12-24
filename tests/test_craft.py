@@ -200,11 +200,11 @@ class Craft(unittest.TestCase):
             ["export-pdf", "export-docx"],
         )
 
-    def test_cli_craft_050_version_and_preflight(self):
+    def test_version_and_preflight(self):
         for name in ("docpress", "docpress-cli"):
             version = self.invoke(name, "version")
             self.assertEqual(version["version"], "6.2.2")
-            self.assertEqual(version["generator_version"], "0.5.0")
+            self.assertEqual(version["generator_version"], "0.6.0")
         init_schema = self.invoke("docpress", "schema", "init")
         self.assertTrue(init_schema["input_examples"])
         self.assertTrue(
@@ -222,9 +222,82 @@ class Craft(unittest.TestCase):
                 err = self.invoke("docpress", "init", "--source", "chapter.md", flag, value, fail=True)
                 self.assertEqual(err["code"], code)
                 self.assertFalse((self.dir / "study.docpress").exists())
-        self.assertTrue(self.invoke("docpress", "init", "--source", "chapter.md",
-                                    "--max-bytes", "64")["truncated"])
+        receipt = self.invoke("docpress", "init", "--source", "chapter.md", "--max-bytes", "64")
+        self.assertEqual(receipt, {"backend_succeeded": True, "retryable": False, "truncated": True})
         self.assertTrue(self.invoke("docpress", "info", "--max-bytes", "19")["truncated"])
+
+    def test_missing_and_broken_inputs_name_the_file(self):
+        def run(*args):
+            proc = subprocess.run(["docpress", *args], cwd=self.dir, capture_output=True,
+                                  text=True, timeout=15)
+            return proc.returncode, json.loads(proc.stderr)["error"]
+
+        cases = [
+            (("info",), 6, "PROJECT_NOT_FOUND", "study.docpress"),
+            (("init", "--source", "nowhere.md"), 6, "INPUT_NOT_FOUND", "nowhere.md"),
+            (("init", "--source", "chapter.md", "--project", "no/study"), 6, "NOT_FOUND", "no:"),
+        ]
+        for args, exit_code, code, named in cases:
+            with self.subTest(args=args):
+                status, error = run(*args)
+                self.assertEqual((status, error["code"]), (exit_code, code))
+                self.assertIn(named, error["message"])
+        self.app("init", SOURCE)
+        status, error = run("apply", "--plan", "nowhere.json")
+        self.assertEqual((status, error["code"]), (6, "INPUT_NOT_FOUND"))
+        for command, flag in (("apply", "--plan"), ("highlight", "--highlights"),
+                              ("review-submit", "--review")):
+            with self.subTest(command=command):
+                status, error = run(command, flag, "chapter.md")
+                self.assertEqual((status, error["code"]), (3, "INVALID_INPUT"))
+                self.assertIn("chapter.md", error["message"])
+        status, error = run("inspect", "--output", "no/inventory.json")
+        self.assertEqual((status, error["code"]), (6, "NOT_FOUND"))
+        self.assertIn("no:", error["message"])
+        self.assertEqual(self.app("info")["edit_count"], 0)
+
+    def test_previews_fail_like_the_real_call(self):
+        self.app("init", SOURCE)
+        (self.dir / "taken.json").write_text("mine")
+        (self.dir / "short.md.audit.json").write_text("mine")
+        for command, output in (("audit", "taken.json"), ("export-md", "short.md")):
+            for dry in (True, False):
+                with self.subTest(command=command, dry=dry):
+                    error = self.app(command, {"output": output}, dry=dry, fail=True)
+                    self.assertEqual(error["code"], "OUTPUT_PATH_EXISTS")
+        self.assertEqual((self.dir / "taken.json").read_text(), "mine")
+        self.assertFalse((self.dir / "short.md").exists())
+
+    def test_pagination_never_runs_a_write_nor_hides_data(self):
+        error = self.invoke("docpress", "init", "--source", "chapter.md", "--limit", "1", fail=True)
+        self.assertEqual(error["code"], "INVALID_INPUT")
+        self.assertFalse((self.dir / "study.docpress").exists())
+        self.app("init", SOURCE)
+        self.invoke("docpress", "next", "--page-size", "1", fail=True)
+        page = self.invoke("docpress", "next", "--items-path", "/blocks", "--page-size", "1")
+        self.assertEqual(len(page["blocks"]), 1)
+        self.invoke("docpress", "glossary", "--search", "maps", fail=True)
+
+    def test_short_forms(self):
+        preview = self.invoke("docpress", "init", "--source", "chapter.md", "--ocr", "--dry-run")
+        self.assertIs(preview["params"]["ocr"], True)
+        (self.dir / "params.json").write_text(json.dumps(SOURCE))
+        self.assertEqual(self.invoke("docpress", "init", "--params", "@params.json")["words"], 14)
+        self.assertEqual(self.invoke("docpress", "glossary", "add", "--term", "maps",
+                                     "--definition", "Charts")["glossary_count"], 1)
+
+    @unittest.skipIf(sys.platform == "win32", "Windows uses access lists")
+    def test_document_copies_are_private(self):
+        def mode(name):
+            return (self.dir / name).stat().st_mode & 0o777
+
+        self.app("init", SOURCE)
+        self.assertEqual(mode("study.docpress"), 0o700)
+        for name in ("canonical.md", "state.json", "style_manifest.json"):
+            self.assertEqual(mode(f"study.docpress/{name}"), 0o600, name)
+        self.app("export-md", {"output": "out.md"})
+        for name in ("out.md", "out.md.audit.json"):
+            self.assertEqual(mode(name), 0o600, name)
 
     def test_output_failure_after_write(self):
         proc = subprocess.run(
